@@ -7,7 +7,7 @@ self.addEventListener('push', event => {
     title: 'Spaces',
     body: 'You have an update inside Spaces.',
     url: '/notifications',
-    tag: 'spaces-reminder',
+    tag: `spaces-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
   };
   try {
     if (event.data) {
@@ -16,7 +16,7 @@ self.addEventListener('push', event => {
         title: String(parsed.title || 'Spaces').slice(0, 120),
         body: String(parsed.body || 'Open Spaces to view details.').slice(0, 240),
         url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : '/notifications',
-        tag: String(parsed.tag || 'spaces-reminder').slice(0, 60),
+        tag: parsed.tag ? String(parsed.tag).slice(0, 80) : `spaces-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       };
     }
   } catch {

@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { requireSpace } from '@/lib/space-guard';
 import { getInitials, roleLabel } from '@/lib/rooms';
 import {
+  changeMemberRoleAction,
+  leaveSpaceAction,
   removeMemberAction,
   retryDrivePermissionSyncAction,
   revokeInvitationAction,
@@ -107,6 +109,26 @@ export default async function MembersInvitePage({ params }: { params: Promise<{ 
                       </form>
                     )}
                     {canRemove && (
+                      <form action={changeMemberRoleAction} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                        <input type="hidden" name="space_id" value={space.id} />
+                        <input type="hidden" name="user_id" value={m.user_id} />
+                        <select
+                          name="role"
+                          aria-label={`Change role for ${m.label}`}
+                          defaultValue={m.role}
+                          className="chip chip-default"
+                          style={{ minHeight: 30, padding: '2px 8px', fontSize: 11.5 }}
+                        >
+                          <option value="viewer">Viewer</option>
+                          <option value="member">Member</option>
+                          {isOwner && <option value="admin">Admin</option>}
+                        </select>
+                        <button type="submit" className="chip chip-default" style={{ minHeight: 30, padding: '2px 8px', fontSize: 11.5 }}>
+                          Set
+                        </button>
+                      </form>
+                    )}
+                    {canRemove && (
                       <form action={removeMemberAction}>
                         <input type="hidden" name="space_id" value={space.id} />
                         <input type="hidden" name="user_id" value={m.user_id} />
@@ -159,6 +181,15 @@ export default async function MembersInvitePage({ params }: { params: Promise<{ 
               ))}
             </div>
           </section>
+        )}
+        {/* Leave Room (non-owner active members only) */}
+        {!isPersonal && !isOwner && (
+          <form action={leaveSpaceAction}>
+            <input type="hidden" name="space_id" value={space.id} />
+            <button type="submit" className="btn btn-danger btn-full">
+              Leave {space.name}
+            </button>
+          </form>
         )}
       </main>
     </StitchPage>

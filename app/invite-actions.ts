@@ -79,7 +79,6 @@ export async function acceptInvitationAction(form: FormData) {
     recipient_email: string;
   };
 
-  // Attempt exact named Google Drive folder Viewer permission via owner-token broker
   try {
     const [{ data: space }, { data: folder }] = await Promise.all([
       client.from('spaces').select('owner_id').eq('id', spaceId).maybeSingle(),
@@ -92,7 +91,7 @@ export async function acceptInvitationAction(form: FormData) {
       }
     }
   } catch {
-    // Membership succeeded; Drive permission stays 'pending' so owner can retry cleanly
+    // Membership succeeded; Drive permission stays pending for owner retry
   }
 
   revalidatePath('/');
@@ -199,4 +198,48 @@ export async function retryDrivePermissionSyncAction(form: FormData) {
   }
 
   revalidatePath(`/spaces/${spaceId}/members`);
+}
+
+export async function changeMemberRoleAction(form: FormData) {
+  const spaceId = f(form, 'space_id');
+  const userId = f(form, 'user_id');
+  const newRole = f(form, 'role');
+  if (!isUUID(spaceId) || !isUUID(userId) || !['admin', 'member', 'viewer'].includes(newRole)) return;
+
+  const client = await createClient();
+  await client.rpc('change_member_role', {
+    p_space_id: spaceId,
+    p_user_id: userId,
+    p_new_role: newRole,
+  });
+  revalidatePath(`/spaces/${spaceId}/members`);
+}
+
+export async function leaveSpaceAction(form: FormData) {
+  const spaceId = f(form, 'space_id');
+  if (!isUUID(spaceId)) return;
+
+  const client = await createClient();
+  const { data: permId, error } = await client.rpc('leave_space', { p_space_id: spaceId });
+  if (error) redirect(`/spaces/${spaceId}/members`);
+
+  if (permId) {
+    try {
+      const [{ data: space }, { data: folder }] = await Promise.all([
+        client.from('spaces').select('owner_id').eq('id', spaceId).maybeSingle(),
+        client.from('space_drive_folders').select('space_folder_id').eq('space_id', spaceId).maybeSingle(),
+      ]);
+      if (space?.owner_id && folder?.space_folder_id) {
+        const broker = await brokerOwnerAccessToken(space.owner_id);
+        if (broker) {
+          await revokeFolderPermission(broker.accessToken, folder.space_folder_id, String(permId));
+        }
+      }
+    } catch {
+      // Remains revoke_pending for owner retry
+    }
+  }
+
+  revalidatePath('/');
+  redirect('/');
 }
