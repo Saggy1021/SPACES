@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { CalendarClock, Download, FileText, FolderOpen, Trash2, Upload } from 'lucide-react';
+import { ArrowRightLeft, CalendarClock, Download, ExternalLink, FileText, FolderOpen, Trash2, Upload } from 'lucide-react';
+import { createClient } from '@/lib/supabase/server';
 import { requireSpace } from '@/lib/space-guard';
 import { loadSpaceFilesData } from '@/lib/files-data';
 import { formatBytes } from '@/lib/files';
@@ -24,6 +25,15 @@ export default async function FilesLockerPage({
   const { space, userId } = g;
   const { files, drive, migrationMissing } = await loadSpaceFilesData(space.id);
   const filter = typeof q.filter === 'string' ? q.filter : 'all';
+
+  let spaceFolderId: string | null = null;
+  try {
+    const client = await createClient();
+    const { data: fRow } = await client.from('space_drive_folders').select('space_folder_id').eq('space_id', space.id).maybeSingle();
+    spaceFolderId = fRow?.space_folder_id || null;
+  } catch {
+    spaceFolderId = null;
+  }
 
   const filtered = files.filter(f => {
     if (filter === 'all') return true;
@@ -51,16 +61,39 @@ export default async function FilesLockerPage({
       </header>
 
       <main className="stitch-main">
+        <div style={{ display: 'grid', gridTemplateColumns: spaceFolderId ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)', gap: 8 }}>
+          <Link href={`/spaces/${space.id}/files/upload`} className="btn btn-primary" style={{ padding: '8px 8px', fontSize: 12 }}>
+            <Upload size={13} aria-hidden="true" /> Upload
+          </Link>
+          <Link href={`/spaces/${space.id}/files/transfer`} className="btn btn-secondary" style={{ padding: '8px 8px', fontSize: 12 }}>
+            <ArrowRightLeft size={13} aria-hidden="true" /> Transfer
+          </Link>
+          {spaceFolderId && (
+            <a
+              href={`https://drive.google.com/drive/folders/${encodeURIComponent(spaceFolderId)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+              style={{ padding: '8px 8px', fontSize: 12 }}
+            >
+              <ExternalLink size={13} aria-hidden="true" /> Open Drive
+            </a>
+          )}
+        </div>
+
         <div className="filter-row">
           {[
-            { key: 'all', label: 'All Files' },
-            { key: 'document', label: 'Documents' },
+            { key: 'all', label: 'All' },
             { key: 'receipt', label: 'Receipts' },
+            { key: 'document', label: 'Documents' },
+            { key: 'photo', label: 'Photos' },
+            { key: 'video', label: 'Videos' },
+            { key: 'other files', label: 'Other Files' },
             { key: 'expiring', label: 'Expiring' },
           ].map(item => (
             <Link
               key={item.key}
-              href={`/spaces/${space.id}/files${item.key === 'all' ? '' : `?filter=${item.key}`}`}
+              href={`/spaces/${space.id}/files${item.key === 'all' ? '' : `?filter=${encodeURIComponent(item.key)}`}`}
               className={`chip ${filter === item.key ? 'chip-active' : 'chip-default'}`}
             >
               {item.label}
@@ -69,10 +102,10 @@ export default async function FilesLockerPage({
         </div>
 
         {migrationMissing && (
-          <PreviewBanner text="Run supabase/migrations/003_files.sql in your Supabase SQL Editor to enable the Files Locker." />
+          <PreviewBanner text="Run supabase/migrations/003_files.sql and 004_drive_sharing.sql in Supabase SQL Editor." />
         )}
         {!migrationMissing && !drive.connected && (
-          <PreviewBanner text="Connect your Google Drive from Account to store private files inside this space owner's Drive." />
+          <PreviewBanner text="Connect Google Drive from onboarding or Account to provision the Spaces folder hierarchy." />
         )}
 
         {filtered.length > 0 ? (
@@ -95,11 +128,7 @@ export default async function FilesLockerPage({
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
-                      <a
-                        href={`/api/files/${file.id}/download?spaceId=${space.id}`}
-                        className="stitch-icon-btn sm"
-                        aria-label={`Download ${file.name}`}
-                      >
+                      <a href={`/api/files/${file.id}/download?spaceId=${space.id}`} className="stitch-icon-btn sm" aria-label={`Download ${file.name}`}>
                         <Download size={14} aria-hidden="true" />
                       </a>
                       {canDelete && (
@@ -120,10 +149,7 @@ export default async function FilesLockerPage({
           <section className="stitch-card liquid-glass empty-state">
             <div className="empty-icon"><FolderOpen size={22} aria-hidden="true" /></div>
             <h2>No files stored yet</h2>
-            <p>Receipts and private documents for {space.name} stay private in the owner&apos;s Google Drive folder.</p>
-            <Link href={`/spaces/${space.id}/files/upload`} className="btn btn-primary">
-              <Upload size={15} aria-hidden="true" /> Upload File
-            </Link>
+            <p>Files uploaded here are organised inside the owner&apos;s Google Drive under Spaces/{space.name}.</p>
           </section>
         )}
       </main>

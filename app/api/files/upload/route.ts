@@ -2,26 +2,28 @@ import { createHash } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isUUID } from '@/lib/spaces';
-import { FILE_CATEGORIES, MAX_FILE_BYTES, isAllowedMime, sanitizeFilename } from '@/lib/files';
 import {
-  decryptToken,
-  ensureDriveFolder,
-  getDriveConfig,
-  refreshDriveAccessToken,
-  uploadBytesToDrive,
-} from '@/lib/drive';
+  FILE_CATEGORIES,
+  VERCEL_SAFE_PROXY_BYTES,
+  isAllowedMime,
+  sanitizeFilename,
+  subfolderKeyForCategory,
+} from '@/lib/files';
+import { getDriveConfig, uploadBytesToDrive } from '@/lib/drive';
+import {
+  brokerOwnerAccessToken,
+  ensureSpacesRootFolder,
+  provisionSpaceFolderBundle,
+} from '@/lib/drive-broker';
 
 export async function POST(request: NextRequest) {
-  const cfg = getDriveConfig();
-  if (!cfg) {
+  if (!getDriveConfig()) {
     return NextResponse.json({ error: 'Google Drive is not configured on this server yet.' }, { status: 503 });
   }
 
   const client = await createClient();
   const { data: { user }, error: authErr } = await client.auth.getUser();
-  if (authErr || !user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const form = await request.formData();
   const spaceId = String(form.get('space_id') ?? '').trim();
@@ -32,38 +34,76 @@ export async function POST(request: NextRequest) {
 
   if (!isUUID(spaceId)) return NextResponse.json({ error: 'Invalid space.' }, { status: 400 });
   if (!(file instanceof File)) return NextResponse.json({ error: 'Choose a file to upload.' }, { status: 400 });
-  if (file.size <= 0 || file.size > MAX_FILE_BYTES) {
-    return NextResponse.json({ error: 'File must be between 1 byte and 10 MB.' }, { status: 400 });
+  if (file.size <= 0 || file.size > VERCEL_SAFE_PROXY_BYTES) {
+    return NextResponse.json(
+      { error: 'File must be between 1 byte and 4 MB for direct upload (larger files require resumable upload).' },
+      { status: 400 }
+    );
   }
   if (!isAllowedMime(file.type)) {
-    return NextResponse.json({ error: 'Unsupported file type. Allowed: PDF, JPG, PNG, WebP, TXT, CSV, DOCX, XLSX.' }, { status: 400 });
-  }
-
-  const { data: space } = await client.from('spaces').select('id, owner_id, name').eq('id', spaceId).maybeSingle();
-  if (!space) return NextResponse.json({ error: 'Space unavailable.' }, { status: 404 });
-  if (space.owner_id !== user.id) {
     return NextResponse.json(
-      { error: 'Only the space owner can upload directly to their Google Drive until cross-member Drive brokering is enabled.' },
-      { status: 403 }
+      { error: 'Unsupported file type. Allowed: PDF, JPG, PNG, WebP, MP4, WebM, MOV, TXT, CSV, DOCX, XLSX.' },
+      { status: 400 }
     );
   }
 
-  const { data: tokenRows } = await client.rpc('get_own_drive_token_enc');
-  const tokenRow = (tokenRows as { refresh_token_enc: string; root_folder_id: string | null }[])?.[0];
-  if (!tokenRow?.refresh_token_enc) {
-    return NextResponse.json({ error: 'Connect your Google Drive from Account first.' }, { status: 400 });
+  // Verify caller can read the space and has write role (owner/admin/member)
+  const { data: space } = await client.from('spaces').select('id, owner_id, name, kind').eq('id', spaceId).maybeSingle();
+  if (!space) return NextResponse.json({ error: 'Space unavailable.' }, { status: 404 });
+
+  if (space.owner_id !== user.id) {
+    const { data: mem } = await client
+      .from('space_members')
+      .select('role, status')
+      .eq('space_id', space.id)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!mem || mem.status !== 'active' || (mem.role !== 'admin' && mem.role !== 'member')) {
+      return NextResponse.json({ error: 'You do not have permission to upload files here.' }, { status: 403 });
+    }
+  }
+
+  // Narrow server-only owner-token broker (never exposes owner token to caller!)
+  const broker = await brokerOwnerAccessToken(space.owner_id);
+  if (!broker) {
+    return NextResponse.json(
+      { error: 'Owner Google Drive connection or server broker key (SUPABASE_SERVICE_ROLE_KEY) is not available.' },
+      { status: 503 }
+    );
   }
 
   try {
-    const refreshToken = decryptToken(tokenRow.refresh_token_enc, cfg.key);
-    const accessToken = await refreshDriveAccessToken(cfg, refreshToken);
-    const rootFolder = tokenRow.root_folder_id || (await ensureDriveFolder(accessToken, 'Spaces_Vault_Root'));
-    const spaceFolder = await ensureDriveFolder(accessToken, `${space.name} (${space.id.slice(0, 8)})`, rootFolder);
+    // Resolve registered folder bundle (or provision once safely)
+    let { data: folderRow } = await client
+      .from('space_drive_folders')
+      .select('*')
+      .eq('space_id', space.id)
+      .maybeSingle();
+
+    if (!folderRow) {
+      const rootFolderId = await ensureSpacesRootFolder(broker.accessToken, broker.rootFolderId);
+      const bundle = await provisionSpaceFolderBundle(
+        broker.accessToken,
+        rootFolderId,
+        space.name,
+        space.kind as 'personal' | 'shared',
+        space.id
+      );
+      folderRow = { ...bundle, space_id: space.id, owner_id: space.owner_id };
+    }
+
+    const subKey = subfolderKeyForCategory(categoryRaw);
+    const targetFolderId =
+      (subKey === 'receipts' ? folderRow.receipts_folder_id :
+       subKey === 'documents' ? folderRow.documents_folder_id :
+       subKey === 'photos' ? folderRow.photos_folder_id :
+       subKey === 'videos' ? folderRow.videos_folder_id :
+       folderRow.other_folder_id) || folderRow.space_folder_id;
 
     const bytes = Buffer.from(await file.arrayBuffer());
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const safeName = sanitizeFilename(file.name);
-    const driveFileId = await uploadBytesToDrive(accessToken, safeName, file.type, spaceFolder, bytes);
+    const driveFileId = await uploadBytesToDrive(broker.accessToken, safeName, file.type, targetFolderId, bytes);
 
     const category = (FILE_CATEGORIES as readonly string[]).includes(categoryRaw) ? categoryRaw : 'Document';
     const expiryDate = /^\d{4}-\d{2}-\d{2}$/.test(expiryRaw) ? expiryRaw : null;
@@ -71,7 +111,7 @@ export async function POST(request: NextRequest) {
     const { error: regErr } = await client.rpc('register_file', {
       p_space_id: space.id,
       p_drive_file_id: driveFileId,
-      p_folder_id: spaceFolder,
+      p_folder_id: targetFolderId,
       p_name: safeName,
       p_mime_type: file.type,
       p_size_bytes: bytes.length,
@@ -87,6 +127,6 @@ export async function POST(request: NextRequest) {
       { headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch {
-    return NextResponse.json({ error: 'Upload failed. Check your Google Drive connection and try again.' }, { status: 500 });
+    return NextResponse.json({ error: 'Upload failed. Please check Drive connection and try again.' }, { status: 500 });
   }
 }

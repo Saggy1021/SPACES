@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CloudUpload } from 'lucide-react';
-import { ALLOWED_MIME_TYPES, FILE_CATEGORIES, MAX_FILE_BYTES, formatBytes } from '@/lib/files';
+import { ALLOWED_MIME_TYPES, FILE_CATEGORIES, VERCEL_SAFE_PROXY_BYTES, formatBytes } from '@/lib/files';
 
 export function UploadFileClient({ spaceId }: { spaceId: string }) {
   const router = useRouter();
@@ -22,8 +22,8 @@ export function UploadFileClient({ spaceId }: { spaceId: string }) {
       setError('Choose a file first.');
       return;
     }
-    if (file.size <= 0 || file.size > MAX_FILE_BYTES) {
-      setError('File size must be between 1 byte and 10 MB.');
+    if (file.size <= 0 || file.size > VERCEL_SAFE_PROXY_BYTES) {
+      setError('Direct upload supports files up to 4 MB safely on serverless hosting.');
       return;
     }
     if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
@@ -63,7 +63,7 @@ export function UploadFileClient({ spaceId }: { spaceId: string }) {
           {file ? file.name : 'Tap to choose a file'}
         </span>
         <span className="muted small">
-          {file ? formatBytes(file.size) : 'PDF, JPG, PNG, WebP, TXT, CSV, DOCX, XLSX · Max 10 MB'}
+          {file ? formatBytes(file.size) : 'PDF, JPG, PNG, WebP, MP4, WebM, MOV, TXT, CSV, DOCX, XLSX · Max 4 MB direct'}
         </span>
         <input
           type="file"

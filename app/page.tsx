@@ -1,4 +1,6 @@
 import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { getDriveConfig } from '@/lib/drive';
 import { loadSessionAndSpaces } from '@/lib/data';
 import { isUUID } from '@/lib/spaces';
 import { StitchPage } from '@/components/StitchShell';
@@ -28,6 +30,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const legacySpace = qVal(q, 'space');
   if (legacySpace && isUUID(legacySpace)) {
     redirect(qVal(q, 'edit') === '1' ? `/spaces/${legacySpace}/settings` : `/spaces/${legacySpace}`);
+  }
+
+  // Mandatory Google Drive onboarding when Drive OAuth is configured
+  if (getDriveConfig()) {
+    try {
+      const client = await createClient();
+      const { data } = await client.rpc('get_own_drive_status');
+      const connected = Boolean((data as { connected: boolean }[])?.[0]?.connected);
+      if (!connected) redirect('/onboarding/drive');
+    } catch {
+      // Migration 003/004 not applied yet
+    }
   }
 
   return (
