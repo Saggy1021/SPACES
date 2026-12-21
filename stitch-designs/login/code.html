@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spaces — Login</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#57F1DB',
+        'on-primary': '#003731',
+        'primary-container': '#2DD4BF',
+        'on-primary-container': '#00574D',
+        'secondary': '#9DDF2E',
+        'on-secondary': '#213600',
+        'secondary-container': '#83C300',
+        'on-secondary-container': '#304B00',
+        'tertiary': '#FFD1AA',
+        'on-tertiary': '#4B2800',
+        'tertiary-container': '#FFAC5A',
+        'on-tertiary-container': '#744000',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#10131A',
+        'on-background': '#E1E2EB',
+        'surface': '#10131A',
+        'surface-dim': '#10131A',
+        'surface-bright': '#363940',
+        'surface-container-lowest': '#0B0E14',
+        'surface-container-low': '#191C22',
+        'surface-container': '#1D2026',
+        'surface-container-high': '#272A31',
+        'surface-container-highest': '#32353C',
+        'on-surface': '#E1E2EB',
+        'surface-variant': '#3C4A46',
+        'on-surface-variant': '#BACAC5',
+        'outline': '#859490',
+        'outline-variant': '#3C4A46',
+        'inverse-surface': '#E1E2EB',
+        'inverse-on-surface': '#2E3037',
+        'inverse-primary': '#006B5F',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '18px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '140ms',
+        'surface-enter': '320ms',
+        'surface-exit': '200ms',
+        'room-dock': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'room-dock': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'room-dock': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(39, 42, 49, 0.68) 0%, rgba(16, 19, 26, 0.82) 100%);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16), 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner-ring { animation: spin 0.9s linear infinite; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto bg-surface-container-lowest overflow-x-hidden flex flex-col justify-between px-page-margin py-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <canvas id="particle-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+    <!-- Top Brand & 3D Orbital Sphere -->
+    <header class="relative z-10 flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-surface-container-high border border-primary/50 flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">deployed_code</span>
+        </div>
+        <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Spaces</span>
+      </div>
+      <span class="px-gutter-md py-gutter-xs rounded-full liquid-glass border border-primary/40 text-primary font-mono text-mono-sm" data-design-text-token="mono-sm">v2.4 Spatial</span>
+    </header>
+
+    <!-- Interactive 3D Particle Sphere Stage -->
+    <main class="relative z-10 flex flex-col items-center text-center gap-gutter-xl my-auto py-gutter-lg">
+      <div class="relative w-56 h-56 flex items-center justify-center">
+        <canvas id="orb-canvas" class="w-56 h-56 cursor-grab active:cursor-grabbing" aria-label="Interactive 3D particle sphere"></canvas>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm max-w-xs">
+        <h1 class="font-headline text-display-lg-mobile text-on-surface text-balance" data-design-text-token="display-lg-mobile">Your life, organized in private &amp; shared rooms.</h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">Split expenses, track renewals, manage notes, and lock files in your own Google Drive—isolated per space.</p>
+      </div>
+
+      <!-- Privacy Card -->
+      <div class="w-full liquid-glass rounded-xl border border-outline-variant/50 p-gutter-lg text-left flex items-center gap-gutter-md">
+        <span class="material-symbols-outlined text-secondary text-headline-sm shrink-0 mt-gutter-xs" aria-hidden="true">verified_user</span>
+        <div class="flex flex-col gap-gutter-xs">
+          <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Zero-leak space isolation</p>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Your Personal Space is permanently private. Inviting someone to Home or Trip never exposes your other spaces or Drive folders.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Auth CTA & Legal -->
+    <footer class="relative z-10 flex flex-col gap-gutter-md">
+      <a id="google-btn" href="../all-spaces/AllSpaces.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="particle-trigger w-full flex items-center justify-center gap-gutter-md px-gutter-xl py-gutter-md rounded-full bg-primary text-on-primary font-label text-label-lg transition-transform duration-state-change hover:bg-primary-container active:scale-95">
+        <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">account_circle</span>
+        <span data-design-text-token="label-lg">Continue with Google</span>
+      </a>
+
+      <div class="flex items-center justify-center gap-gutter-lg">
+        <button type="button" class="particle-trigger font-label text-label-sm text-on-surface-variant hover:text-primary" data-design-text-token="label-sm">Privacy Policy</button>
+        <span class="text-outline-variant" aria-hidden="true">·</span>
+        <button type="button" class="particle-trigger font-label text-label-sm text-on-surface-variant hover:text-primary" data-design-text-token="label-sm">Terms of Service</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const bg = document.getElementById('particle-canvas'), bctx = bg.getContext('2d');
+      const orb = document.getElementById('orb-canvas'), octx = orb.getContext('2d');
+      let W = 0, H = 0, t = 0;
+      const bursts = [];
+
+      function resize() {
+        W = bg.width = window.innerWidth;
+        H = bg.height = window.innerHeight;
+        orb.width = 224; orb.height = 224;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      document.querySelectorAll('.particle-trigger').forEach(el => {
+        el.addEventListener('pointerdown', (e) => {
+          for (let i = 0; i < 16; i++) {
+            const a = (Math.PI * 2 * i) / 16;
+            const s = 1.5 + Math.random() * 2.8;
+            bursts.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: i % 2 ? '#9DDF2E' : '#57F1DB' });
+          }
+        });
+      });
+
+      const spherePts = Array.from({ length: 140 }, (_, i) => {
+        const phi = Math.acos(1 - 2 * (i + 0.5) / 140);
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+        return { phi, theta };
+      });
+
+      function loop() {
+        t += 0.016;
+        bctx.clearRect(0, 0, W, H);
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const p = bursts[i];
+          p.x += p.vx; p.y += p.vy; p.life -= 0.03;
+          if (p.life <= 0) { bursts.splice(i, 1); continue; }
+          bctx.globalAlpha = p.life; bctx.fillStyle = p.c;
+          bctx.beginPath(); bctx.arc(p.x, p.y, 2, 0, Math.PI * 2); bctx.fill();
+        }
+        bctx.globalAlpha = 1;
+
+        octx.clearRect(0, 0, 224, 224);
+        const cx = 112, cy = 112, R = 76;
+        spherePts.forEach((p, idx) => {
+          const x = R * Math.sin(p.phi) * Math.cos(p.theta + t);
+          const y = R * Math.cos(p.phi);
+          const z = R * Math.sin(p.phi) * Math.sin(p.theta + t);
+          const scale = (z + R * 2) / (R * 3);
+          octx.fillStyle = idx % 4 === 0 ? `rgba(157,223,46,${0.25 + scale * 0.7})` : `rgba(87,241,219,${0.2 + scale * 0.7})`;
+          octx.beginPath();
+          octx.arc(cx + x, cy + y, 1.2 + scale * 1.6, 0, Math.PI * 2);
+          octx.fill();
+        });
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,674 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spaces — All Spaces &amp; 3D Rooms</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#57F1DB',
+        'on-primary': '#003731',
+        'primary-container': '#2DD4BF',
+        'on-primary-container': '#00574D',
+        'secondary': '#9DDF2E',
+        'on-secondary': '#213600',
+        'secondary-container': '#83C300',
+        'on-secondary-container': '#304B00',
+        'tertiary': '#FFD1AA',
+        'on-tertiary': '#4B2800',
+        'tertiary-container': '#FFAC5A',
+        'on-tertiary-container': '#744000',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#10131A',
+        'on-background': '#E1E2EB',
+        'surface': '#10131A',
+        'surface-dim': '#10131A',
+        'surface-bright': '#363940',
+        'surface-container-lowest': '#0B0E14',
+        'surface-container-low': '#191C22',
+        'surface-container': '#1D2026',
+        'surface-container-high': '#272A31',
+        'surface-container-highest': '#32353C',
+        'on-surface': '#E1E2EB',
+        'surface-variant': '#3C4A46',
+        'on-surface-variant': '#BACAC5',
+        'outline': '#859490',
+        'outline-variant': '#3C4A46',
+        'inverse-surface': '#E1E2EB',
+        'inverse-on-surface': '#2E3037',
+        'inverse-primary': '#006B5F',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '18px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '140ms',
+        'surface-enter': '320ms',
+        'surface-exit': '200ms',
+        'room-dock': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'room-dock': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'room-dock': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    /* Liquid Glass Specular Rim & 3D Depth */
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(39, 42, 49, 0.68) 0%, rgba(16, 19, 26, 0.78) 100%);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+    }
+    .liquid-glass-pill {
+      background: linear-gradient(135deg, rgba(50, 53, 60, 0.75) 0%, rgba(25, 28, 34, 0.85) 100%);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+
+    /* 3D Room Perspective & Dock Transition */
+    .room-stage {
+      perspective: 1100px;
+    }
+    .room-card-3d {
+      transform-style: preserve-3d;
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+    }
+    .room-card-3d:hover {
+      transform: rotateX(2deg) rotateY(-3deg) translateY(-2px);
+    }
+
+    /* Liquid Loading Shimmer */
+    @keyframes liquidSpin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner-ring {
+      animation: liquidSpin 0.9s linear infinite;
+    }
+
+    /* Beacon Pulse */
+    @keyframes beaconPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.35); opacity: 0.4; }
+    }
+    .beacon-ring {
+      animation: beaconPulse 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary/30 selection:text-primary">
+
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto bg-surface-container-lowest overflow-x-hidden pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Interactive 3D Particle Wave & Touch-Reactive Dot Field -->
+    <canvas id="particle-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+    <!-- Subtle Ambient Top Glow -->
+    <div class="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-80 h-44 rounded-full bg-primary/10 blur-3xl z-0" aria-hidden="true"></div>
+
+    <!-- Global Header -->
+    <header class="sticky top-0 z-30 px-page-margin pt-gutter-lg pb-gutter-md liquid-glass border-b border-outline-variant/30">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-9 h-9 rounded-full bg-surface-container-high border border-primary/50 flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">deployed_code</span>
+          </div>
+          <div>
+            <h1 class="font-headline text-headline-sm text-on-surface tracking-tight" data-design-text-token="headline-sm">Spaces</h1>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">4 active rooms</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <!-- Global Search -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Global Search" class="particle-trigger w-9 h-9 rounded-full bg-surface-container/80 border border-outline-variant/50 flex items-center justify-center text-on-surface hover:border-primary/60 active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">search</span>
+          </button>
+
+          <!-- Notifications -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="particle-trigger relative w-9 h-9 rounded-full bg-surface-container/80 border border-outline-variant/50 flex items-center justify-center text-on-surface hover:border-primary/60 active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">notifications</span>
+            <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-secondary"></span>
+          </button>
+
+          <!-- Profile Avatar -->
+          <div data-component-id="avatar-initials" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Aarav Mehta" class="w-9 h-9 rounded-full bg-surface-container-high border border-primary/50 flex items-center justify-center text-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">AM</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="relative z-10 px-page-margin pt-gutter-lg flex flex-col gap-gutter-xl">
+
+      <!-- Greeting & Monthly Spending Summary -->
+      <section class="flex flex-col gap-gutter-md">
+        <div class="flex items-end justify-between gap-gutter-md">
+          <div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Good morning, Aarav</p>
+            <h2 class="font-headline text-display-lg-mobile text-on-surface" data-design-text-token="display-lg-mobile">Your Spaces</h2>
+          </div>
+          <div class="text-right">
+            <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Dec Total</p>
+            <p class="font-mono text-headline-sm text-primary tabular-nums" data-design-text-token="headline-sm">$3,418.20</p>
+          </div>
+        </div>
+
+        <!-- Primary Actions Row (with hover + loading effect) -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <button id="btn-create-space" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="particle-trigger flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full bg-primary text-on-primary font-label text-label-lg transition-transform duration-state-change hover:bg-primary-container active:scale-95">
+            <span class="material-symbols-outlined text-headline-sm btn-icon" aria-hidden="true">add_box</span>
+            <span class="btn-label" data-design-text-token="label-lg">Create Space</span>
+          </button>
+
+          <button id="btn-join-space" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="particle-trigger flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full liquid-glass border border-outline-variant/60 text-on-surface font-label text-label-lg transition-transform duration-state-change hover:border-primary/60 active:scale-95">
+            <span class="material-symbols-outlined text-primary text-headline-sm btn-icon" aria-hidden="true">qr_code_2</span>
+            <span class="btn-label" data-design-text-token="label-lg">Join Space</span>
+          </button>
+        </div>
+
+        <!-- Filter Chips -->
+        <div class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs">
+          <button data-filter="all" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="filter-chip particle-trigger shrink-0 px-gutter-md py-gutter-xs rounded-full bg-primary/20 border border-primary/60 text-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">All Rooms</span>
+          </button>
+          <button data-filter="personal" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" type="button" class="filter-chip particle-trigger shrink-0 px-gutter-md py-gutter-xs rounded-full bg-surface-container/70 border border-outline-variant/50 text-on-surface-variant font-label text-label-sm">
+            <span data-design-text-token="label-sm">Personal</span>
+          </button>
+          <button data-filter="owned" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" type="button" class="filter-chip particle-trigger shrink-0 px-gutter-md py-gutter-xs rounded-full bg-surface-container/70 border border-outline-variant/50 text-on-surface-variant font-label text-label-sm">
+            <span data-design-text-token="label-sm">Owned</span>
+          </button>
+          <button data-filter="shared" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" type="button" class="filter-chip particle-trigger shrink-0 px-gutter-md py-gutter-xs rounded-full bg-surface-container/70 border border-outline-variant/50 text-on-surface-variant font-label text-label-sm">
+            <span data-design-text-token="label-sm">Shared</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Minimized Room + Expanded Interior (Hidden until user clicks a Room) -->
+      <section id="docked-room-workspace" hidden class="flex flex-col gap-gutter-md">
+        <div class="flex items-start gap-gutter-md">
+          <!-- Minimized Room Docked to the Side -->
+          <button id="restore-rooms-btn" type="button" aria-label="Restore all rooms" class="particle-trigger shrink-0 w-24 rounded-xl overflow-hidden liquid-glass border border-primary/60 p-gutter-xs flex flex-col gap-gutter-xs text-left transition-transform duration-room-dock hover:scale-105 active:scale-95">
+            <div class="relative w-full h-16 rounded-lg overflow-hidden">
+              <img id="docked-room-img" src="images/image_1.png" alt="Docked room" class="w-full h-full object-cover">
+              <div class="absolute inset-0 bg-surface-container-lowest/40"></div>
+              <span class="material-symbols-outlined absolute top-1 right-1 text-primary text-body-md" aria-hidden="true">open_in_full</span>
+            </div>
+            <p id="docked-room-name" class="font-title text-label-sm text-on-surface truncate px-gutter-xs" data-design-text-token="label-sm">Home</p>
+            <p class="font-mono text-mono-sm text-primary px-gutter-xs" data-design-text-token="mono-sm">Docked</p>
+          </button>
+
+          <!-- Expanded Room Interior Summary -->
+          <div class="flex-1 liquid-glass rounded-xl border border-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h3 id="interior-title" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Home Interior</h3>
+              <span id="interior-members" class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">4 members</span>
+            </div>
+            <p id="interior-spend" class="font-mono text-headline-lg-mobile text-primary tabular-nums" data-design-text-token="headline-lg-mobile">$1,240.50</p>
+            <div class="grid grid-cols-3 gap-gutter-xs pt-gutter-xs">
+              <div class="rounded-lg bg-surface-container-lowest/70 p-gutter-sm text-center">
+                <p class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">14</p>
+                <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Expenses</p>
+              </div>
+              <div class="rounded-lg bg-surface-container-lowest/70 p-gutter-sm text-center">
+                <p class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">7</p>
+                <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Notes</p>
+              </div>
+              <div class="rounded-lg bg-surface-container-lowest/70 p-gutter-sm text-center">
+                <p class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">9</p>
+                <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Files</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+              <a href="../space-overview/SpaceOverview.html" class="particle-trigger flex-1 text-center py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-sm">
+                <span data-design-text-token="label-sm">Open Full Room</span>
+              </a>
+              <button id="close-dock-btn" type="button" class="particle-trigger px-gutter-md py-gutter-sm rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">
+                <span data-design-text-token="label-sm">All Rooms</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inside Room Data Preview -->
+        <div class="liquid-glass rounded-xl border border-outline-variant/50 p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h4 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Inside This Room</h4>
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Drive Synced</span>
+          </div>
+          <div id="interior-items" class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between py-gutter-xs border-b border-outline-variant/30">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-primary text-headline-sm" aria-hidden="true">receipt_long</span>
+                <div>
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Fiber Internet &amp; Power</p>
+                  <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Paid by Meera · Split 4 ways</p>
+                </div>
+              </div>
+              <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">$148.00</span>
+            </div>
+            <div class="flex items-center justify-between py-gutter-xs border-b border-outline-variant/30">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-secondary text-headline-sm" aria-hidden="true">sticky_note_2</span>
+                <div>
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Lease Renewal Checklist</p>
+                  <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Reminder · Due Dec 28</p>
+                </div>
+              </div>
+              <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">Active</span>
+            </div>
+            <div class="flex items-center justify-between py-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-tertiary text-headline-sm" aria-hidden="true">folder_open</span>
+                <div>
+                  <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Home_Insurance_2027.pdf</p>
+                  <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Google Drive · 2.4 MB</p>
+                </div>
+              </div>
+              <span class="font-label text-label-sm text-tertiary" data-design-text-token="label-sm">18d left</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3D Architectural Room Cards (Urban Hotels Spatial Inspiration) -->
+      <section id="rooms-grid" class="room-stage flex flex-col gap-gutter-lg">
+
+        <!-- Room 1: Personal Space (Locked Vault) -->
+        <article data-room-id="personal" data-room-type="personal" data-room-name="Personal Space" data-room-spend="$682.40" data-room-members="Private · Locked" data-room-img="../../images/room_personal_vault.jpg" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="room-card-3d particle-trigger relative rounded-xl overflow-hidden border border-outline-variant/60 cursor-pointer min-h-48 flex flex-col justify-between">
+          <img src="images/image_2.png" alt="Minimalist dark architectural vault for Personal Space" class="absolute inset-0 w-full h-full object-cover">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/70 to-surface-container-lowest/20"></div>
+
+          <!-- Top Telemetry & Dotted Beacon -->
+          <div class="relative z-10 p-gutter-lg flex items-center justify-between gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full liquid-glass border border-primary/50 text-primary font-label text-label-sm">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">lock</span>
+              <span data-design-text-token="label-sm">Personal Vault</span>
+            </span>
+            <div class="relative flex items-center justify-center w-6 h-6">
+              <span class="beacon-ring absolute w-5 h-5 rounded-full border border-primary/70"></span>
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+            </div>
+          </div>
+
+          <!-- Bottom Room Metadata -->
+          <div class="relative z-10 p-gutter-lg flex items-end justify-between gap-gutter-md">
+            <div>
+              <h3 class="font-headline text-headline-lg-mobile text-on-surface" data-design-text-token="headline-lg-mobile">Personal Space</h3>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">PIN protected · 18 notes · 6 files</p>
+            </div>
+            <div class="text-right">
+              <p class="font-mono text-headline-sm text-primary tabular-nums" data-design-text-token="headline-sm">$682.40</p>
+              <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">This month</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Room 2: Home (Owned Shared Space) -->
+        <article data-room-id="home" data-room-type="owned" data-room-name="Home" data-room-spend="$1,240.50" data-room-members="4 members · Owner" data-room-img="../../images/room_home_residence.jpg" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="room-card-3d particle-trigger relative rounded-xl overflow-hidden border border-outline-variant/60 cursor-pointer min-h-48 flex flex-col justify-between">
+          <img src="images/image_1.png" alt="Dark architectural modern residence for Home Space" class="absolute inset-0 w-full h-full object-cover">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/70 to-surface-container-lowest/20"></div>
+
+          <div class="relative z-10 p-gutter-lg flex items-center justify-between gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full liquid-glass border border-secondary/50 text-secondary font-label text-label-sm">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">home</span>
+              <span data-design-text-token="label-sm">Owned · 4 Members</span>
+            </span>
+            <span class="font-mono text-mono-sm text-secondary liquid-glass px-gutter-sm py-gutter-xs rounded-full border border-secondary/40" data-design-text-token="mono-sm">+$215 owed</span>
+          </div>
+
+          <div class="relative z-10 p-gutter-lg flex items-end justify-between gap-gutter-md">
+            <div>
+              <h3 class="font-headline text-headline-lg-mobile text-on-surface" data-design-text-token="headline-lg-mobile">Home</h3>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Rent, utilities &amp; groceries</p>
+            </div>
+            <div class="text-right">
+              <p class="font-mono text-headline-sm text-on-surface tabular-nums" data-design-text-token="headline-sm">$1,240.50</p>
+              <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">62% budget</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Room 3: Office (Shared Space) -->
+        <article data-room-id="office" data-room-type="shared" data-room-name="Office" data-room-spend="$512.00" data-room-members="6 members · Admin" data-room-img="../../images/room_office_tower.jpg" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="room-card-3d particle-trigger relative rounded-xl overflow-hidden border border-outline-variant/60 cursor-pointer min-h-48 flex flex-col justify-between">
+          <img src="images/image_3.png" alt="Dark architectural glass skyscraper for Office Space" class="absolute inset-0 w-full h-full object-cover">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/70 to-surface-container-lowest/20"></div>
+
+          <div class="relative z-10 p-gutter-lg flex items-center justify-between gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full liquid-glass border border-outline-variant/60 text-on-surface font-label text-label-sm">
+              <span class="material-symbols-outlined text-primary text-body-md" aria-hidden="true">apartment</span>
+              <span data-design-text-token="label-sm">Shared · 6 Members</span>
+            </span>
+            <div class="relative flex items-center justify-center w-6 h-6">
+              <span class="beacon-ring absolute w-5 h-5 rounded-full border border-secondary/70"></span>
+              <span class="w-2 h-2 rounded-full bg-secondary"></span>
+            </div>
+          </div>
+
+          <div class="relative z-10 p-gutter-lg flex items-end justify-between gap-gutter-md">
+            <div>
+              <h3 class="font-headline text-headline-lg-mobile text-on-surface" data-design-text-token="headline-lg-mobile">Office</h3>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Team lunches, SaaS &amp; Drive</p>
+            </div>
+            <div class="text-right">
+              <p class="font-mono text-headline-sm text-on-surface tabular-nums" data-design-text-token="headline-sm">$512.00</p>
+              <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">34% budget</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Room 4: Tokyo Trip (Shared Space) -->
+        <article data-room-id="tokyo" data-room-type="shared" data-room-name="Tokyo Trip" data-room-spend="$983.30" data-room-members="3 members · Member" data-room-img="../../images/room_tokyo_trip.jpg" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="room-card-3d particle-trigger relative rounded-xl overflow-hidden border border-outline-variant/60 cursor-pointer min-h-48 flex flex-col justify-between">
+          <img src="images/image_4.png" alt="Dark atmospheric Tokyo skyline for Tokyo Trip Space" class="absolute inset-0 w-full h-full object-cover">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/70 to-surface-container-lowest/20"></div>
+
+          <div class="relative z-10 p-gutter-lg flex items-center justify-between gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full liquid-glass border border-tertiary/50 text-tertiary font-label text-label-sm">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">flight_takeoff</span>
+              <span data-design-text-token="label-sm">Trip · 3 Members</span>
+            </span>
+            <span class="font-mono text-mono-sm text-error liquid-glass px-gutter-sm py-gutter-xs rounded-full border border-error/40" data-design-text-token="mono-sm">-$84 due</span>
+          </div>
+
+          <div class="relative z-10 p-gutter-lg flex items-end justify-between gap-gutter-md">
+            <div>
+              <h3 class="font-headline text-headline-lg-mobile text-on-surface" data-design-text-token="headline-lg-mobile">Tokyo Trip</h3>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Flights, JR Pass &amp; itinerary</p>
+            </div>
+            <div class="text-right">
+              <p class="font-mono text-headline-sm text-on-surface tabular-nums" data-design-text-token="headline-sm">$983.30</p>
+              <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">JPY + USD</p>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- Upcoming Reminders Across Accessible Spaces -->
+      <section class="liquid-glass rounded-xl border border-outline-variant/50 p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h3 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Upcoming Reminders</h3>
+          <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">3 due soon</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-md py-gutter-xs border-b border-outline-variant/30">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-tertiary" aria-hidden="true">badge</span>
+              <div>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Passport Renewal Check</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Tokyo Trip · Document Expiry</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-tertiary tabular-nums" data-design-text-token="mono-sm">14d</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-md py-gutter-xs">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-secondary" aria-hidden="true">bolt</span>
+              <div>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Electricity Bill Auto-Split</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Home · Recurring Expense</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">Tomorrow</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Liquid-Glass Bottom Navigation Dock -->
+    <nav aria-label="Global Navigation" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-sm z-40">
+      <div class="liquid-glass-pill rounded-full border border-outline-variant/60 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-xs">
+        <a href="AllSpaces.html" aria-current="page" class="particle-trigger flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-sm">
+          <span class="material-symbols-outlined text-headline-sm" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">grid_view</span>
+          <span data-design-text-token="label-sm">Spaces</span>
+        </a>
+        <a href="../space-overview/SpaceOverview.html" class="particle-trigger flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">dashboard</span>
+          <span data-design-text-token="label-sm">Room</span>
+        </a>
+        <a href="../people-connections/PeopleConnections.html" class="particle-trigger flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">hub</span>
+          <span data-design-text-token="label-sm">People</span>
+        </a>
+        <button id="quick-add-dock" type="button" aria-label="Quick Add" class="particle-trigger w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">add</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      // 1. 3D Particle Wave & Touch-Reactive Dot Field (inspired by snehangshude.runs-on.dev)
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0, height = 0, time = 0;
+      const bursts = [];
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function spawnBurst(x, y) {
+        const colors = ['#57F1DB', '#9DDF2E', '#E1E2EB'];
+        for (let i = 0; i < 18; i++) {
+          const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.3);
+          const speed = 1.6 + Math.random() * 3.2;
+          bursts.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.8,
+            life: 1,
+            radius: 1.5 + Math.random() * 2,
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      document.querySelectorAll('.particle-trigger').forEach(el => {
+        el.addEventListener('pointerdown', (e) => {
+          spawnBurst(e.clientX, e.clientY);
+        });
+      });
+
+      function render() {
+        ctx.clearRect(0, 0, width, height);
+        time += 0.018;
+
+        // 3D Perspective Wave Grid
+        const cols = 16;
+        const rows = 14;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const nx = (c / (cols - 1)) * 2 - 1;
+            const nz = (r / (rows - 1));
+            const wave = Math.sin(nx * 3.2 + time) * Math.cos(nz * 4.5 - time * 0.8) * 18;
+            const perspective = 0.35 + nz * 0.85;
+            const sx = width * 0.5 + nx * width * 0.62 * perspective;
+            const sy = height * 0.22 + nz * height * 0.72 + wave * perspective;
+            const alpha = (0.08 + nz * 0.22);
+            ctx.fillStyle = (c + r) % 5 === 0 ? `rgba(157, 223, 46, ${alpha})` : `rgba(87, 241, 219, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 1.1 + nz * 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Touch-reactive dancing dots
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const p = bursts[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08;
+          p.life -= 0.025;
+          if (p.life <= 0) {
+            bursts.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(render);
+      }
+      requestAnimationFrame(render);
+
+      // 2. Button Loading Effect Demo
+      function attachLoadingDemo(btnId, originalLabel) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          const icon = btn.querySelector('.btn-icon');
+          const label = btn.querySelector('.btn-label');
+          if (!icon || !label) return;
+          icon.textContent = 'progress_activity';
+          icon.classList.add('spinner-ring');
+          label.textContent = 'Opening...';
+          setTimeout(() => {
+            icon.classList.remove('spinner-ring');
+            icon.textContent = btnId === 'btn-create-space' ? 'add_box' : 'qr_code_2';
+            label.textContent = originalLabel;
+          }, 950);
+        });
+      }
+      attachLoadingDemo('btn-create-space', 'Create Space');
+      attachLoadingDemo('btn-join-space', 'Join Space');
+
+      // 3. Click Room -> Minimize to Side & Reveal Interior
+      const roomsGrid = document.getElementById('rooms-grid');
+      const dockedSection = document.getElementById('docked-room-workspace');
+      const dockedImg = document.getElementById('docked-room-img');
+      const dockedName = document.getElementById('docked-room-name');
+      const interiorTitle = document.getElementById('interior-title');
+      const interiorMembers = document.getElementById('interior-members');
+      const interiorSpend = document.getElementById('interior-spend');
+
+      function openDockedRoom(card) {
+        dockedImg.src = card.dataset.roomImg;
+        dockedName.textContent = card.dataset.roomName;
+        interiorTitle.textContent = card.dataset.roomName + ' Interior';
+        interiorMembers.textContent = card.dataset.roomMembers;
+        interiorSpend.textContent = card.dataset.roomSpend;
+        roomsGrid.hidden = true;
+        dockedSection.hidden = false;
+      }
+
+      function restoreAllRooms() {
+        dockedSection.hidden = true;
+        roomsGrid.hidden = false;
+      }
+
+      document.querySelectorAll('[data-room-id]').forEach(card => {
+        card.addEventListener('click', () => openDockedRoom(card));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openDockedRoom(card);
+          }
+        });
+      });
+
+      document.getElementById('restore-rooms-btn').addEventListener('click', restoreAllRooms);
+      document.getElementById('close-dock-btn').addEventListener('click', restoreAllRooms);
+
+      // 4. Filter Chips
+      document.querySelectorAll('.filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const filter = chip.dataset.filter;
+          document.querySelectorAll('.filter-chip').forEach(c => {
+            const active = c === chip;
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.className = active
+              ? 'filter-chip particle-trigger shrink-0 px-gutter-md py-gutter-xs rounded-full bg-primary/20 border border-primary/60 text-primary font-label text-label-sm'
+              : 'filter-chip particle-trigger shrink-0 px-gutter-md py-gutter-xs rounded-full bg-surface-container/70 border border-outline-variant/50 text-on-surface-variant font-label text-label-sm';
+          });
+          document.querySelectorAll('[data-room-id]').forEach(card => {
+            card.hidden = filter !== 'all' && card.dataset.roomType !== filter;
+          });
+          restoreAllRooms();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

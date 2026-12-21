@@ -1,0 +1,419 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spaces — People &amp; 3D Connections</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#57F1DB',
+        'on-primary': '#003731',
+        'primary-container': '#2DD4BF',
+        'on-primary-container': '#00574D',
+        'secondary': '#9DDF2E',
+        'on-secondary': '#213600',
+        'secondary-container': '#83C300',
+        'on-secondary-container': '#304B00',
+        'tertiary': '#FFD1AA',
+        'on-tertiary': '#4B2800',
+        'tertiary-container': '#FFAC5A',
+        'on-tertiary-container': '#744000',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#10131A',
+        'on-background': '#E1E2EB',
+        'surface': '#10131A',
+        'surface-dim': '#10131A',
+        'surface-bright': '#363940',
+        'surface-container-lowest': '#0B0E14',
+        'surface-container-low': '#191C22',
+        'surface-container': '#1D2026',
+        'surface-container-high': '#272A31',
+        'surface-container-highest': '#32353C',
+        'on-surface': '#E1E2EB',
+        'surface-variant': '#3C4A46',
+        'on-surface-variant': '#BACAC5',
+        'outline': '#859490',
+        'outline-variant': '#3C4A46',
+        'inverse-surface': '#E1E2EB',
+        'inverse-on-surface': '#2E3037',
+        'inverse-primary': '#006B5F',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '18px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '140ms',
+        'surface-enter': '320ms',
+        'surface-exit': '200ms',
+        'room-dock': '420ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'room-dock': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'room-dock': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(39, 42, 49, 0.68) 0%, rgba(16, 19, 26, 0.78) 100%);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+    }
+    .liquid-glass-pill {
+      background: linear-gradient(135deg, rgba(50, 53, 60, 0.75) 0%, rgba(25, 28, 34, 0.85) 100%);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary/30 selection:text-primary">
+
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto bg-surface-container-lowest overflow-x-hidden pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 px-page-margin pt-gutter-lg pb-gutter-md liquid-glass border-b border-outline-variant/30">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">People &amp; Connections</h1>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">5 shared members across 3 rooms</p>
+        </div>
+        <button type="button" aria-label="Invite Member" class="particle-trigger inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">person_add</span>
+          <span data-design-text-token="label-sm">Invite</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="relative z-10 px-page-margin pt-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Interactive 3D Floating & Colliding Bubbles Network -->
+      <section class="relative rounded-xl overflow-hidden liquid-glass border border-outline-variant/60">
+        <div class="px-gutter-lg pt-gutter-md flex items-center justify-between">
+          <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">3D Shared Network · Tap any bubble</span>
+          <span class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Live Physics</span>
+        </div>
+        <canvas id="bubbles-canvas" class="w-full h-80 block cursor-pointer" aria-label="Interactive 3D network of people and shared spaces"></canvas>
+      </section>
+
+      <!-- Selected Person Inspector Card -->
+      <article id="inspector-card" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="liquid-glass rounded-xl border border-primary/50 p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div id="insp-avatar" class="w-11 h-11 rounded-full bg-surface-container-high border border-primary/60 flex items-center justify-center text-primary font-label text-label-lg">
+              <span data-design-text-token="label-lg">MK</span>
+            </div>
+            <div>
+              <h2 id="insp-name" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meera Kapoor</h2>
+              <p id="insp-role" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Admin in Home · Member in Tokyo Trip</p>
+            </div>
+          </div>
+          <span id="insp-balance" class="font-mono text-headline-sm text-secondary tabular-nums" data-design-text-token="headline-sm">+$145.00</span>
+        </header>
+
+        <div class="flex flex-wrap items-center gap-gutter-xs" id="insp-spaces">
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-primary/20 border border-primary/50 text-primary font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-secondary/20 border border-secondary/50 text-secondary font-label text-label-sm" data-design-text-token="label-sm">Tokyo Trip</span>
+        </div>
+
+        <footer class="flex items-center justify-between gap-gutter-md pt-gutter-xs">
+          <a href="../space-overview/SpaceOverview.html" class="particle-trigger flex-1 text-center py-gutter-sm rounded-full bg-surface-container-high/80 border border-outline-variant/60 text-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">Shared Expenses</span>
+          </a>
+          <button type="button" class="particle-trigger flex-1 py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Settle Balance</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Common Members Across Rooms List -->
+      <section class="liquid-glass rounded-xl border border-outline-variant/50 p-gutter-lg flex flex-col gap-gutter-md">
+        <h3 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Interconnected Members</h3>
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between py-gutter-xs border-b border-outline-variant/30">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-9 h-9 rounded-full bg-surface-container-high border border-primary/50 flex items-center justify-center text-primary font-label text-label-sm">MK</div>
+              <div>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Meera Kapoor</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Home, Tokyo Trip · 2 shared rooms</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-md text-secondary tabular-nums" data-design-text-token="mono-md">+$145.00</span>
+          </div>
+
+          <div class="flex items-center justify-between py-gutter-xs border-b border-outline-variant/30">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-9 h-9 rounded-full bg-surface-container-high border border-secondary/50 flex items-center justify-center text-secondary font-label text-label-sm">RV</div>
+              <div>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Rohan Verma</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Home, Office, Tokyo · 3 rooms</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-md text-error tabular-nums" data-design-text-token="mono-md">-$84.00</span>
+          </div>
+
+          <div class="flex items-center justify-between py-gutter-xs">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-9 h-9 rounded-full bg-surface-container-high border border-tertiary/50 flex items-center justify-center text-tertiary font-label text-label-sm">EC</div>
+              <div>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Elena Chen</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Office · 1 shared room</p>
+              </div>
+            </div>
+            <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">Settled</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Liquid-Glass Bottom Navigation Dock -->
+    <nav aria-label="Global Navigation" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-sm z-40">
+      <div class="liquid-glass-pill rounded-full border border-outline-variant/60 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-xs">
+        <a href="../all-spaces/AllSpaces.html" class="particle-trigger flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">grid_view</span>
+          <span data-design-text-token="label-sm">Spaces</span>
+        </a>
+        <a href="../space-overview/SpaceOverview.html" class="particle-trigger flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">dashboard</span>
+          <span data-design-text-token="label-sm">Room</span>
+        </a>
+        <a href="PeopleConnections.html" aria-current="page" class="particle-trigger flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-sm">
+          <span class="material-symbols-outlined text-headline-sm" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">hub</span>
+          <span data-design-text-token="label-sm">People</span>
+        </a>
+        <button type="button" aria-label="Quick Add" class="particle-trigger w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">add</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('bubbles-canvas');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        W = canvas.width = rect.width || 358;
+        H = canvas.height = rect.height || 320;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Nodes: People & Shared Spaces with 3D collision physics
+      const nodes = [
+        { id: 'home', label: 'Home', sub: 'Room', kind: 'room', x: 95, y: 110, vx: 0.35, vy: 0.25, r: 28, color: '#57F1DB' },
+        { id: 'tokyo', label: 'Tokyo', sub: 'Room', kind: 'room', x: 255, y: 105, vx: -0.3, vy: 0.28, r: 26, color: '#FFD1AA' },
+        { id: 'office', label: 'Office', sub: 'Room', kind: 'room', x: 180, y: 240, vx: 0.25, vy: -0.32, r: 25, color: '#9DDF2E' },
+        { id: 'meera', label: 'MK', full: 'Meera Kapoor', role: 'Admin in Home · Member in Tokyo Trip', balance: '+$145.00', spaces: ['Home', 'Tokyo Trip'], kind: 'person', x: 175, y: 105, vx: 0.4, vy: -0.25, r: 24, color: '#57F1DB' },
+        { id: 'rohan', label: 'RV', full: 'Rohan Verma', role: 'Member in Home, Office & Tokyo Trip', balance: '-$84.00', spaces: ['Home', 'Office', 'Tokyo Trip'], kind: 'person', x: 165, y: 175, vx: -0.35, vy: 0.3, r: 25, color: '#9DDF2E' },
+        { id: 'elena', label: 'EC', full: 'Elena Chen', role: 'Admin in Office', balance: 'Settled', spaces: ['Office'], kind: 'person', x: 265, y: 225, vx: -0.28, vy: -0.22, r: 22, color: '#E1E2EB' },
+        { id: 'kabir', label: 'KS', full: 'Kabir Sen', role: 'Member in Home', balance: '+$70.00', spaces: ['Home'], kind: 'person', x: 75, y: 205, vx: 0.32, vy: -0.28, r: 21, color: '#57F1DB' }
+      ];
+
+      const edges = [
+        ['meera', 'home'], ['meera', 'tokyo'],
+        ['rohan', 'home'], ['rohan', 'office'], ['rohan', 'tokyo'],
+        ['elena', 'office'], ['kabir', 'home']
+      ];
+
+      // Ambient orbiting micro-dots
+      const dots = Array.from({ length: 38 }, () => ({
+        x: Math.random() * 360,
+        y: Math.random() * 320,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: (Math.random() - 0.5) * 0.6,
+        r: 1 + Math.random() * 1.4
+      }));
+
+      let selectedId = 'meera';
+
+      function updateInspector(node) {
+        if (!node || node.kind !== 'person') return;
+        selectedId = node.id;
+        document.getElementById('insp-avatar').textContent = node.label;
+        document.getElementById('insp-name').textContent = node.full;
+        document.getElementById('insp-role').textContent = node.role;
+        document.getElementById('insp-balance').textContent = node.balance;
+        const container = document.getElementById('insp-spaces');
+        container.innerHTML = node.spaces.map(s =>
+          `<span class="px-gutter-md py-gutter-xs rounded-full bg-primary/20 border border-primary/50 text-primary font-label text-label-sm">${s}</span>`
+        ).join('');
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        for (const n of nodes) {
+          const dx = px - n.x, dy = py - n.y;
+          if (Math.hypot(dx, dy) <= n.r + 8) {
+            n.vx += (Math.random() - 0.5) * 2.5;
+            n.vy += (Math.random() - 0.5) * 2.5;
+            if (n.kind === 'person') updateInspector(n);
+            break;
+          }
+        }
+      });
+
+      function tick() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Ambient 3D dots
+        dots.forEach(d => {
+          d.x += d.vx; d.y += d.vy;
+          if (d.x < 0 || d.x > W) d.vx *= -1;
+          if (d.y < 0 || d.y > H) d.vy *= -1;
+          ctx.fillStyle = 'rgba(87, 241, 219, 0.28)';
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Physics & Elastic Collisions
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          a.x += a.vx; a.y += a.vy;
+          if (a.x - a.r < 12) { a.x = 12 + a.r; a.vx *= -1; }
+          if (a.x + a.r > W - 12) { a.x = W - 12 - a.r; a.vx *= -1; }
+          if (a.y - a.r < 12) { a.y = 12 + a.r; a.vy *= -1; }
+          if (a.y + a.r > H - 12) { a.y = H - 12 - a.r; a.vy *= -1; }
+          a.vx *= 0.997; a.vy *= 0.997;
+          if (Math.hypot(a.vx, a.vy) < 0.22) {
+            a.vx += (Math.random() - 0.5) * 0.08;
+            a.vy += (Math.random() - 0.5) * 0.08;
+          }
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = a.r + b.r + 10;
+            if (dist < minDist && dist > 0) {
+              const overlap = (minDist - dist) * 0.5;
+              const nx = dx / dist, ny = dy / dist;
+              a.x -= nx * overlap; a.y -= ny * overlap;
+              b.x += nx * overlap; b.y += ny * overlap;
+              const tx = a.vx, ty = a.vy;
+              a.vx = b.vx; a.vy = b.vy;
+              b.vx = tx; b.vy = ty;
+            }
+          }
+        }
+
+        // 3D Glowing Connection Filaments
+        edges.forEach(([idA, idB]) => {
+          const a = nodes.find(n => n.id === idA);
+          const b = nodes.find(n => n.id === idB);
+          const highlighted = a.id === selectedId || b.id === selectedId;
+          ctx.strokeStyle = highlighted ? 'rgba(157, 223, 46, 0.78)' : 'rgba(87, 241, 219, 0.25)';
+          ctx.lineWidth = highlighted ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 14, b.x, b.y);
+          ctx.stroke();
+        });
+
+        // 3D Glassmorphic Spheres
+        nodes.forEach(n => {
+          const grad = ctx.createRadialGradient(n.x - n.r * 0.35, n.y - n.r * 0.35, 3, n.x, n.y, n.r);
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+          grad.addColorStop(0.5, 'rgba(29, 32, 38, 0.85)');
+          grad.addColorStop(1, 'rgba(11, 14, 20, 0.95)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill();
+
+          ctx.strokeStyle = n.id === selectedId ? '#9DDF2E' : n.color;
+          ctx.lineWidth = n.id === selectedId ? 2.2 : 1.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#E1E2EB';
+          ctx.font = '600 12px "Instrument Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(n.label, n.x, n.kind === 'room' ? n.y - 4 : n.y);
+          if (n.kind === 'room') {
+            ctx.fillStyle = '#BACAC5';
+            ctx.font = '500 10px "Red Hat Mono", monospace';
+            ctx.fillText(n.sub, n.x, n.y + 9);
+          }
+        });
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+
+
+</body></html>
