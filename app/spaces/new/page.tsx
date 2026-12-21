@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { loadSessionAndSpaces } from '@/lib/data';
-import { AppShell } from '@/components/AppShell';
+import { StitchHeader, StitchPage } from '@/components/StitchShell';
 import { ProblemView } from '@/components/EntryView';
 import { SpaceForm } from '@/components/SpaceForm';
 
@@ -12,14 +12,11 @@ export default async function NewSpacePage() {
   if (session.status === 'error') return <ProblemView message={session.message} />;
 
   return (
-    <AppShell
-      userName={session.user.name}
-      spaces={session.spaces}
-      activeRoute="new"
-      personalSpaceId={session.personal.id}
-      subtitle="Create a new room"
-    >
-      <SpaceForm />
-    </AppShell>
+    <StitchPage>
+      <StitchHeader backHref="/" backLabel="Back to All Spaces" title="Create Space" />
+      <main className="stitch-main">
+        <SpaceForm />
+      </main>
+    </StitchPage>
   );
 }

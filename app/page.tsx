@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
 import { loadSessionAndSpaces } from '@/lib/data';
 import { isUUID } from '@/lib/spaces';
-import { formatKolkataDate } from '@/lib/rooms';
-import { AppShell } from '@/components/AppShell';
+import { StitchPage } from '@/components/StitchShell';
 import { EntryView, ProblemView } from '@/components/EntryView';
 import { SpacesDashboard } from '@/components/SpacesDashboard';
 
@@ -32,18 +31,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   }
 
   return (
-    <AppShell
-      userName={session.user.name}
-      spaces={session.spaces}
-      activeRoute="spaces"
-      personalSpaceId={session.personal.id}
-      subtitle={`${session.spaces.length} ${session.spaces.length === 1 ? 'room' : 'rooms'}`}
+    <StitchPage
+      withDock
+      dockActive="spaces"
+      roomHref={`/spaces/${session.personal.id}`}
+      quickSpaceId={session.personal.id}
     >
-      <SpacesDashboard
-        spaces={session.spaces}
-        userName={session.user.name}
-        todayLabel={formatKolkataDate()}
-      />
-    </AppShell>
+      <SpacesDashboard spaces={session.spaces} userName={session.user.name} />
+    </StitchPage>
   );
 }

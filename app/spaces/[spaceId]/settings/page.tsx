@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { LockKeyhole, ShieldAlert } from 'lucide-react';
 import { loadSessionAndSpaces } from '@/lib/data';
 import { isUUID } from '@/lib/spaces';
-import { AppShell } from '@/components/AppShell';
+import { StitchHeader, StitchPage } from '@/components/StitchShell';
 import { ProblemView } from '@/components/EntryView';
 import { SpaceForm } from '@/components/SpaceForm';
 
@@ -20,68 +20,49 @@ export default async function SpaceSettingsPage({
   if (session.status === 'error') return <ProblemView message={session.message} />;
 
   const space = isUUID(spaceId) ? session.spaces.find(s => s.id === spaceId) : undefined;
-
   if (!space) {
     return (
-      <AppShell
-        userName={session.user.name}
-        spaces={session.spaces}
-        activeRoute="room"
-        personalSpaceId={session.personal.id}
-        subtitle="Unavailable"
-      >
-        <div className="liquid-glass glass-card empty-state">
-          <div className="empty-icon">
-            <LockKeyhole size={24} aria-hidden="true" />
+      <StitchPage>
+        <StitchHeader backHref="/" title="Space Settings" />
+        <main className="stitch-main">
+          <div className="stitch-card liquid-glass empty-state">
+            <div className="empty-icon"><LockKeyhole size={22} aria-hidden="true" /></div>
+            <h1>Space unavailable</h1>
+            <p>This space does not exist or you no longer have access.</p>
+            <Link href="/" className="btn btn-primary">Return to All Spaces</Link>
           </div>
-          <h1>Space unavailable</h1>
-          <p>This space does not exist or you no longer have access.</p>
-          <Link href="/" className="btn btn-primary" style={{ marginTop: 6 }}>
-            Return to your spaces
-          </Link>
-        </div>
-      </AppShell>
+        </main>
+      </StitchPage>
     );
   }
 
   const canEdit = space.role === 'owner' || space.role === 'admin';
-
   if (!canEdit) {
     return (
-      <AppShell
-        userName={session.user.name}
-        spaces={session.spaces}
-        activeRoute="room"
-        activeSpaceId={space.id}
-        personalSpaceId={session.personal.id}
-        subtitle="Settings"
-      >
-        <div className="liquid-glass glass-card empty-state">
-          <div className="empty-icon">
-            <ShieldAlert size={24} aria-hidden="true" />
+      <StitchPage>
+        <StitchHeader backHref={`/spaces/${space.id}`} title="Space Settings" subtitle={space.name} />
+        <main className="stitch-main">
+          <div className="stitch-card liquid-glass empty-state">
+            <div className="empty-icon"><ShieldAlert size={22} aria-hidden="true" /></div>
+            <h1>Read-only access</h1>
+            <p>Only the owner or an admin can change settings for {space.name}.</p>
+            <Link href={`/spaces/${space.id}`} className="btn btn-primary">Back to {space.name}</Link>
           </div>
-          <h1>Read-only access</h1>
-          <p>
-            Only the space owner or an admin can edit settings for <strong>{space.name}</strong>.
-          </p>
-          <Link href={`/spaces/${space.id}`} className="btn btn-primary" style={{ marginTop: 6 }}>
-            Back to {space.name}
-          </Link>
-        </div>
-      </AppShell>
+        </main>
+      </StitchPage>
     );
   }
 
   return (
-    <AppShell
-      userName={session.user.name}
-      spaces={session.spaces}
-      activeRoute="room"
-      activeSpaceId={space.id}
-      personalSpaceId={session.personal.id}
-      subtitle="Space settings"
-    >
-      <SpaceForm space={space} />
-    </AppShell>
+    <StitchPage>
+      <StitchHeader
+        backHref={`/spaces/${space.id}`}
+        title="Space Settings"
+        subtitle={`${space.name} · ${space.kind === 'personal' ? 'Private Vault' : 'Shared'}`}
+      />
+      <main className="stitch-main">
+        <SpaceForm space={space} />
+      </main>
+    </StitchPage>
   );
 }

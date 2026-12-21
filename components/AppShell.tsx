@@ -73,7 +73,7 @@ export function AppShell({
                   <img src={getRoomImage(space)} alt="" className="sidebar-thumb" />
                   <span className="sidebar-link-name">{space.name}</span>
                   {space.kind === 'personal' && (
-                    <LockKeyhole size={13} aria-label="Private" style={{ color: 'var(--primary)', flex: 'none' }} />
+                    <LockKeyhole size={13} aria-label="Private" style={{ color: 'var(--champagne)', flex: 'none' }} />
                   )}
                 </Link>
               );

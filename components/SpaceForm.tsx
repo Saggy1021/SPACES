@@ -29,7 +29,7 @@ export function SpaceForm({ space }: { space?: SpaceView }) {
     name: name || 'New Space',
     icon,
   });
-  const glow = isPersonal ? '#57F1DB' : getAccentGlow(color);
+  const glow = isPersonal ? '#E5E9EF' : getAccentGlow(color);
   const backHref = space ? `/spaces/${space.id}` : '/';
 
   return (
@@ -52,18 +52,21 @@ export function SpaceForm({ space }: { space?: SpaceView }) {
 
       {/* Live 3D Room Preview */}
       <article
-        className="room-card"
-        style={{ minHeight: 152, borderColor: `${glow}77` }}
+        className={`room-card${isPersonal ? ' personal' : ''}`}
+        style={{ minHeight: 158, '--room-glow': glow } as React.CSSProperties}
         aria-label="Live room preview"
       >
         <img src={previewImg} alt="" className="room-card-img" />
         <div className="room-card-scrim" aria-hidden="true" />
+        <div className="room-card-duo-light" aria-hidden="true" />
+        <div className="room-card-rim" aria-hidden="true" />
         <div className="room-card-top">
-          <span className="badge badge-primary">
+          <span className={`badge liquid-glass-chip ${isPersonal ? 'badge-champagne' : 'badge-platinum'}`}>
             <Box size={12} aria-hidden="true" />
-            <span>{isPersonal ? 'Personal · Locked' : 'Live room preview'}</span>
+            <span>{isPersonal ? 'Private Vault · Locked' : 'Live room preview'}</span>
           </span>
           <span className="beacon" style={{ color: glow }} aria-hidden="true">
+            <span className="beacon-ring" />
             <span className="beacon-dot" style={{ backgroundColor: glow }} />
           </span>
         </div>
@@ -80,7 +83,7 @@ export function SpaceForm({ space }: { space?: SpaceView }) {
                 : 'No monthly budget set'}
             </p>
           </div>
-          {isPersonal && <LockKeyhole size={18} style={{ color: 'var(--primary)', flex: 'none' }} aria-hidden="true" />}
+          {isPersonal && <LockKeyhole size={18} style={{ color: 'var(--champagne)', flex: 'none' }} aria-hidden="true" />}
         </div>
       </article>
 
