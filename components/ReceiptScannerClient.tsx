@@ -15,7 +15,10 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { attachReceiptFileAction, checkDuplicateExpensesAction, createScannedExpenseAction, type DuplicateMatch } from '@/app/receipt-actions';
+import { attachReceiptFileAction, checkDuplicateExpensesAction, type DuplicateMatch } from '@/app/receipt-actions';
+import { createExpenseWithSplitsAction } from '@/app/split-actions';
+import { SplitEditor, evaluateSplitState } from '@/components/SplitEditor';
+import type { SplitMethod } from '@/lib/splits';
 import { parseReceiptText, type ParsedReceipt } from '@/lib/receipt-parser';
 
 interface Props {
@@ -91,6 +94,8 @@ export function ReceiptScannerClient({
   const [splitIds, setSplitIds] = useState<string[]>(() =>
     spaceKind === 'personal' ? [currentUserId] : members.map(m => m.id)
   );
+  const [splitMethod, setSplitMethod] = useState<SplitMethod>('equal');
+  const [splitValues, setSplitValues] = useState<Record<string, string>>({});
   const [saveImageToDrive, setSaveImageToDrive] = useState(true);
   const [privacyConfirmed, setPrivacyConfirmed] = useState(spaceKind === 'personal');
 
@@ -146,6 +151,10 @@ export function ReceiptScannerClient({
       // Lazy-load OCR engine only when user clicks Scan; runs in browser Web Worker.
       const tesseractMod = await import('tesseract.js');
       const result = await tesseractMod.recognize(selectedFile, 'eng', {
+        workerPath: '/tesseract/worker.min.js',
+        corePath: '/tesseract',
+        langPath: '/tesseract/lang',
+        cacheMethod: 'none',
         logger: m => {
           if (cancelRef.current) return;
           if (typeof m.progress === 'number') {
@@ -222,18 +231,27 @@ export function ReceiptScannerClient({
     setError(null);
 
     try {
+      const amountMinor = Math.round(amtNum * 100);
+      const evalRes = evaluateSplitState(amountMinor, splitMethod, splitIds, splitValues);
+      if (!evalRes.ok) {
+        setError(evalRes.error);
+        setSaving(false);
+        return;
+      }
+
       const idempotencyKey = `scan-${crypto.randomUUID()}`;
-      const res = await createScannedExpenseAction({
+      const res = await createExpenseWithSplitsAction({
         spaceId,
         title: title.trim(),
         merchant: merchant.trim(),
         category,
         notes: notes.trim(),
-        amountMinor: Math.round(amtNum * 100),
+        amountMinor,
         spentOn,
         paidBy,
-        participantIds: splitIds,
         idempotencyKey,
+        splitMethod,
+        allocations: evalRes.allocations,
       });
 
       if (!res.ok) {
@@ -480,23 +498,17 @@ export function ReceiptScannerClient({
         </label>
 
         {spaceKind === 'shared' && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {members.map(m => {
-              const checked = splitIds.includes(m.id);
-              return (
-                <label key={m.id} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12.5 }}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() =>
-                      setSplitIds(prev => checked ? prev.filter(id => id !== m.id) : [...prev, m.id])
-                    }
-                  />
-                  {m.name}
-                </label>
-              );
-            })}
-          </div>
+          <SplitEditor
+            totalMinor={Math.round((Number.parseFloat(amount) || 0) * 100)}
+            currency={spaceCurrency}
+            members={members.map(m => ({ id: m.id, label: m.name }))}
+            method={splitMethod}
+            selectedIds={splitIds}
+            values={splitValues}
+            onMethodChange={setSplitMethod}
+            onSelectedChange={setSplitIds}
+            onValuesChange={setSplitValues}
+          />
         )}
 
         <label className="field">
