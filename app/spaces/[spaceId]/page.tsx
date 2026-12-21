@@ -7,12 +7,15 @@ import {
   FileUp,
   LockKeyhole,
   PlusCircle,
+  Receipt,
   ScanLine,
   Settings,
   StickyNote,
   Users,
 } from 'lucide-react';
 import { loadSessionAndSpaces } from '@/lib/data';
+import { loadSpaceExpensesData } from '@/lib/expenses-data';
+import { computeBalances, SETTLEMENT_TOLERANCE_MINOR } from '@/lib/expenses';
 import { isUUID, money } from '@/lib/spaces';
 import { getRoomImage, roleLabel } from '@/lib/rooms';
 import { StitchPage } from '@/components/StitchShell';
@@ -53,11 +56,37 @@ export default async function SpaceOverviewPage({
 
   const isPersonal = space.kind === 'personal';
   const canEdit = space.role === 'owner' || space.role === 'admin';
+  const now = new Date();
+  const monthPrefix = new Intl.DateTimeFormat('en-CA', {
+    timeZone: space.timezone || 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+  }).format(now).slice(0, 7);
   const monthLabel = new Intl.DateTimeFormat('en-IN', {
     month: 'long',
     year: 'numeric',
     timeZone: space.timezone || 'Asia/Kolkata',
-  }).format(new Date());
+  }).format(now);
+
+  const { expenses, splits, members } = await loadSpaceExpensesData(space.id);
+  const labelMap = new Map(members.map(m => [m.user_id, m.label]));
+
+  const monthlySpending = expenses.filter(e => e.kind === 'expense' && e.spent_on.startsWith(monthPrefix));
+  const spentMinor = monthlySpending.reduce((s, e) => s + e.amount_minor, 0);
+  const hasBudget = space.budget_minor > 0;
+  const pct = hasBudget ? Math.min(100, Math.round((spentMinor / space.budget_minor) * 100)) : 0;
+  const dashOffset = hasBudget ? Math.round(201 * (1 - pct / 100)) : 201;
+
+  const balances = computeBalances(expenses, splits);
+  const myNet = balances.get(session.user.id) || 0;
+  const youOwe = myNet < -SETTLEMENT_TOLERANCE_MINOR ? -myNet : 0;
+  const owedToYou = myNet > SETTLEMENT_TOLERANCE_MINOR ? myNet : 0;
+
+  const byCategory = new Map<string, number>();
+  for (const e of monthlySpending) {
+    byCategory.set(e.category, (byCategory.get(e.category) || 0) + e.amount_minor);
+  }
+  const topCategories = [...byCategory.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
 
   return (
     <StitchPage
@@ -66,7 +95,6 @@ export default async function SpaceOverviewPage({
       roomHref={`/spaces/${space.id}`}
       quickSpaceId={space.id}
     >
-      {/* Stitch Sticky Room Header with Docked 3D Thumbnail + 5 Tabs */}
       <header className="stitch-header liquid-glass">
         <div className="stitch-header-row">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -113,26 +141,26 @@ export default async function SpaceOverviewPage({
       </header>
 
       <main className="stitch-main">
-        {/* Month Selector & Liquid Budget Ring Card (matches space_overview/code.html) */}
+        {/* Month Selector & Liquid Progress Ring Card */}
         <article className="stitch-card liquid-glass" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span className="stitch-icon-btn sm" aria-hidden="true">
-              <ChevronLeft size={15} />
-            </span>
+            <span className="stitch-icon-btn sm" aria-hidden="true"><ChevronLeft size={15} /></span>
             <span style={{ fontSize: 14, fontWeight: 600 }}>{monthLabel}</span>
-            <span className="stitch-icon-btn sm" aria-hidden="true">
-              <ChevronRight size={15} />
-            </span>
+            <span className="stitch-icon-btn sm" aria-hidden="true"><ChevronRight size={15} /></span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
             <div>
-              <p className="muted small">Monthly budget</p>
+              <p className="muted small">Total Monthly Spending</p>
               <p className="mono" style={{ fontSize: 25, fontWeight: 600, color: 'var(--crystal-white)', margin: '3px 0' }}>
-                {space.budget_minor > 0 ? money(space.budget_minor, space.currency) : 'No budget'}
+                {money(spentMinor, space.currency)}
               </p>
-              <p className="small" style={{ color: 'var(--platinum)' }}>
-                {space.currency} · No expenses recorded yet
+              <p className="small" style={{ color: hasBudget && spentMinor > space.budget_minor ? 'var(--error)' : 'var(--platinum)' }}>
+                {hasBudget
+                  ? spentMinor <= space.budget_minor
+                    ? `${money(space.budget_minor - spentMinor, space.currency)} remaining of ${money(space.budget_minor, space.currency)}`
+                    : `${money(spentMinor - space.budget_minor, space.currency)} over ${money(space.budget_minor, space.currency)}`
+                  : `${space.currency} · No budget set`}
               </p>
             </div>
             <div className="progress-ring-wrap" aria-hidden="true">
@@ -150,15 +178,15 @@ export default async function SpaceOverviewPage({
                   cy="40"
                   r="32"
                   fill="none"
-                  stroke={space.budget_minor > 0 ? 'url(#mercuryRing)' : 'rgba(133,141,155,0.28)'}
+                  stroke={hasBudget ? 'url(#mercuryRing)' : 'rgba(133,141,155,0.28)'}
                   strokeWidth="6.5"
                   strokeLinecap="round"
                   strokeDasharray="201"
-                  strokeDashoffset={space.budget_minor > 0 ? '186' : '201'}
+                  strokeDashoffset={String(dashOffset)}
                 />
               </svg>
               <span className="progress-ring-label mono">
-                {space.budget_minor > 0 ? '0%' : '—'}
+                {hasBudget ? `${pct}%` : '—'}
               </span>
             </div>
           </div>
@@ -166,11 +194,15 @@ export default async function SpaceOverviewPage({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, paddingTop: 12, borderTop: '1px solid var(--border-chrome)' }}>
             <div className="stat-tile">
               <span>You Owe</span>
-              <strong style={{ color: 'var(--ivory)' }}>—</strong>
+              <strong style={{ color: youOwe > 0 ? 'var(--error)' : 'var(--crystal-white)' }}>
+                {youOwe > 0 ? money(youOwe, space.currency) : money(0, space.currency)}
+              </strong>
             </div>
             <div className="stat-tile">
               <span>Owed to You</span>
-              <strong style={{ color: 'var(--ivory)' }}>—</strong>
+              <strong style={{ color: owedToYou > 0 ? 'var(--success)' : 'var(--crystal-white)' }}>
+                {owedToYou > 0 ? money(owedToYou, space.currency) : money(0, space.currency)}
+              </strong>
             </div>
           </div>
 
@@ -209,15 +241,32 @@ export default async function SpaceOverviewPage({
 
         {/* Spending by Category */}
         <section className="stitch-card liquid-glass">
-          <div className="section-head" style={{ marginBottom: 8 }}>
+          <div className="section-head" style={{ marginBottom: 10 }}>
             <h2 style={{ fontSize: 16 }}>Spending by Category</h2>
             <Link href={`/spaces/${space.id}/budgets`} className="small" style={{ color: 'var(--platinum)', fontWeight: 600 }}>
               Budgets
             </Link>
           </div>
-          <p className="muted small">
-            No category spending yet. Expense tracking connects in Slice 2.
-          </p>
+          {topCategories.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {topCategories.map(([cat, amt]) => {
+                const cp = spentMinor > 0 ? Math.min(100, Math.round((amt / spentMinor) * 100)) : 0;
+                return (
+                  <div key={cat}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
+                      <span>{cat}</span>
+                      <span className="mono muted">{money(amt, space.currency)}</span>
+                    </div>
+                    <div style={{ height: 5, borderRadius: 99, background: 'rgba(185,192,202,0.14)', marginTop: 4, overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${cp}%`, background: 'var(--mat-platinum-metal)' }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="muted small">No category spending recorded this month.</p>
+          )}
         </section>
 
         {/* Recent Activity */}
@@ -228,9 +277,26 @@ export default async function SpaceOverviewPage({
               View All
             </Link>
           </div>
-          <p className="muted small">
-            Activity will populate once expenses, notes, or Google Drive files are added.
-          </p>
+          {expenses.length > 0 ? (
+            <div className="stitch-row-list">
+              {expenses.slice(0, 4).map(exp => (
+                <Link key={exp.id} href={`/spaces/${space.id}/expenses/${exp.id}/edit`} className="stitch-row">
+                  <div className="stitch-row-left">
+                    <div className="stitch-row-icon" aria-hidden="true"><Receipt size={15} /></div>
+                    <div>
+                      <p style={{ fontSize: 13.5, fontWeight: 600 }}>{exp.title}</p>
+                      <p className="muted small">{exp.spent_on} · {labelMap.get(exp.paid_by) || 'Member'}</p>
+                    </div>
+                  </div>
+                  <span className="mono" style={{ fontSize: 13.5, fontWeight: 600, color: exp.kind === 'settlement' ? 'var(--success)' : 'var(--crystal-white)' }}>
+                    {money(exp.amount_minor, exp.currency)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="muted small">No expenses recorded in {space.name} yet.</p>
+          )}
         </section>
       </main>
     </StitchPage>

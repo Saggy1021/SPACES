@@ -1,18 +1,31 @@
 import Link from 'next/link';
-import { Plus, Receipt, RefreshCw, ScanLine, Upload } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { requireSpace } from '@/lib/space-guard';
+import { loadSpaceExpensesData } from '@/lib/expenses-data';
 import { PreviewBanner, StitchHeader, StitchPage } from '@/components/StitchShell';
 import { SpaceTabs } from '@/components/SpaceTabs';
 import { SpaceUnavailable } from '@/components/SpaceUnavailable';
 import { ProblemView } from '@/components/EntryView';
+import { ExpensesClient } from '@/components/ExpensesClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ExpensesPage({ params }: { params: Promise<{ spaceId: string }> }) {
+export default async function ExpensesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ spaceId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { spaceId } = await params;
+  const q = await searchParams;
   const g = await requireSpace(spaceId);
   if (!g.ok) return g.kind === 'error' ? <ProblemView message={g.message} /> : <SpaceUnavailable personalId={g.personalId} />;
-  const { space } = g;
+  const { space, userId } = g;
+  const { expenses, members, migrationMissing } = await loadSpaceExpensesData(space.id);
+  const canWrite = space.role === 'owner' || space.role === 'admin' || space.role === 'member';
+  const isManager = space.role === 'owner' || space.role === 'admin';
+  const errorMsg = typeof q.error === 'string' ? q.error : '';
 
   return (
     <StitchPage withDock dockActive="room" roomHref={`/spaces/${space.id}`} quickSpaceId={space.id}>
@@ -31,32 +44,20 @@ export default async function ExpensesPage({ params }: { params: Promise<{ space
       </header>
 
       <main className="stitch-main">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-          <Link href={`/spaces/${space.id}/expenses/new`} className="btn btn-primary" style={{ padding: '8px 10px', fontSize: 12 }}>
-            <Plus size={14} aria-hidden="true" /> Add
-          </Link>
-          <Link href={`/spaces/${space.id}/expenses/scan`} className="btn btn-secondary" style={{ padding: '8px 10px', fontSize: 12 }}>
-            <ScanLine size={14} aria-hidden="true" /> Scan
-          </Link>
-          <Link href={`/spaces/${space.id}/expenses/import`} className="btn btn-secondary" style={{ padding: '8px 10px', fontSize: 12 }}>
-            <Upload size={14} aria-hidden="true" /> Import
-          </Link>
-        </div>
-
-        <div className="filter-row">
-          {['This Month', 'Category', 'Paid By', 'Sort'].map((f, i) => (
-            <span key={f} className={`chip ${i === 0 ? 'chip-active' : 'chip-default'}`}>{f}</span>
-          ))}
-        </div>
-
-        <PreviewBanner text="Expense storage, equal splits, balances and CSV export are scheduled for Slice 2." />
-
-        <section className="stitch-card liquid-glass empty-state">
-          <div className="empty-icon"><Receipt size={22} aria-hidden="true" /></div>
-          <h2>No expenses yet</h2>
-          <p>Recorded expenses and split calculations for {space.name} will appear here once Slice 2 is enabled.</p>
-          <Link href={`/spaces/${space.id}/settle-up`} className="btn btn-secondary">View Settle Up</Link>
-        </section>
+        {migrationMissing && (
+          <PreviewBanner text="Run supabase/migrations/002_expenses.sql in your Supabase SQL Editor to enable real expenses." />
+        )}
+        {errorMsg && <p className="error-box" role="alert">{errorMsg}</p>}
+        <ExpensesClient
+          spaceId={space.id}
+          currency={space.currency}
+          budgetMinor={space.budget_minor}
+          expenses={expenses}
+          members={members}
+          canWrite={canWrite && !migrationMissing}
+          currentUserId={userId}
+          isManager={isManager}
+        />
       </main>
     </StitchPage>
   );

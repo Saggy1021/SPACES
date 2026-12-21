@@ -6,7 +6,7 @@ import { isUUID, type SpaceView } from './spaces';
 export type GuardResult =
   | { ok: false; kind: 'error'; message: string }
   | { ok: false; kind: 'missing'; userName: string; personalId: string }
-  | { ok: true; userName: string; userEmail: string; personalId: string; space: SpaceView; spaces: SpaceView[] };
+  | { ok: true; userId: string; userName: string; userEmail: string; personalId: string; space: SpaceView; spaces: SpaceView[] };
 
 export async function requireSpace(spaceId: string): Promise<GuardResult> {
   const session = await loadSessionAndSpaces();
@@ -25,6 +25,7 @@ export async function requireSpace(spaceId: string): Promise<GuardResult> {
 
   return {
     ok: true,
+    userId: session.user.id,
     userName: session.user.name,
     userEmail: session.user.email,
     personalId: session.personal.id,
