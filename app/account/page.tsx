@@ -10,6 +10,8 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { signOut } from '@/app/actions';
+import { createClient } from '@/lib/supabase/server';
+import { getDriveConfig } from '@/lib/drive';
 import { loadSessionAndSpaces } from '@/lib/data';
 import { getInitials } from '@/lib/rooms';
 import { StitchHeader, StitchPage } from '@/components/StitchShell';
@@ -25,7 +27,21 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (session.status === 'error') return <ProblemView message={session.message} />;
 
   const signOutError = q.error === 'sign-out';
+  const driveMsg = typeof q.drive === 'string' ? q.drive : '';
   const initials = getInitials(session.user.name);
+  const driveConfigured = Boolean(getDriveConfig());
+
+  let driveConnected = false;
+  let driveEmail = '';
+  try {
+    const client = await createClient();
+    const { data } = await client.rpc('get_own_drive_status');
+    const row = (data as { connected: boolean; account_email: string }[])?.[0];
+    driveConnected = Boolean(row?.connected);
+    driveEmail = row?.account_email || '';
+  } catch {
+    // Migration 003 not applied yet — stay gracefully disconnected
+  }
 
   return (
     <StitchPage>
@@ -41,7 +57,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
       <main className="stitch-main">
         {/* Profile Card */}
-        <section className="stitch-card liquid-glass profile-card" style={{ borderColor: 'var(--border-gold)' }}>
+        <section className="stitch-card liquid-glass profile-card" style={{ borderColor: 'var(--border-champagne)' }}>
           <div className="avatar-circle lg" aria-hidden="true">{initials}</div>
           <div className="profile-info">
             <h2>{session.user.name}</h2>
@@ -55,22 +71,46 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </div>
         </section>
 
-        {/* Google Drive Locker Card (Slice 3 — truthful disconnected state) */}
+        {/* Google Drive Locker Card (Slice 3) */}
         <section className="stitch-card liquid-glass" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Cloud size={18} style={{ color: 'var(--platinum)' }} aria-hidden="true" />
               <h3 style={{ fontSize: 15 }}>Google Drive Locker</h3>
             </div>
-            <span className="badge badge-muted">Not connected</span>
+            <span className={`badge ${driveConnected ? 'badge-platinum' : 'badge-muted'}`}>
+              {driveConnected ? 'Connected' : 'Not connected'}
+            </span>
           </div>
+
           <p className="muted small">
-            Each space owner connects Google Drive separately using limited <code>drive.file</code> access starting in Slice 3. No Drive files are accessed during Google sign-in.
+            {driveConnected
+              ? `Files uploaded to your owned spaces are stored privately inside Spaces_Vault_Root (${driveEmail || session.user.email}).`
+              : driveConfigured
+                ? 'Connect Google Drive separately with limited drive.file permission. Existing Drive files outside Spaces are never touched.'
+                : 'Add GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET, and DRIVE_TOKEN_ENCRYPTION_KEY in .env.local to enable Drive connection.'}
           </p>
+
+          {driveMsg === 'connected' && <p className="notice" role="status"><strong>Google Drive connected</strong></p>}
+          {driveMsg === 'disconnected' && <p className="notice" role="status"><strong>Google Drive disconnected</strong></p>}
+          {driveMsg === 'error' && <p className="error-box" role="alert">Could not finish Google Drive connection. Check your OAuth redirect URI and try again.</p>}
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <button type="button" className="btn btn-secondary" disabled style={{ minHeight: 40, fontSize: 12.5 }}>
-              Connect Drive (Slice 3)
-            </button>
+            {driveConnected ? (
+              <form action="/api/drive/disconnect" method="post" style={{ display: 'contents' }}>
+                <button type="submit" className="btn btn-danger" style={{ minHeight: 40, fontSize: 12.5 }}>
+                  Disconnect Drive
+                </button>
+              </form>
+            ) : driveConfigured ? (
+              <a href="/api/drive/connect" className="btn btn-primary" style={{ minHeight: 40, fontSize: 12.5 }}>
+                Connect Drive
+              </a>
+            ) : (
+              <button type="button" className="btn btn-secondary" disabled style={{ minHeight: 40, fontSize: 12.5 }}>
+                Setup Required
+              </button>
+            )}
             <Link href={`/spaces/${session.personal.id}/files`} className="btn btn-secondary" style={{ minHeight: 40, fontSize: 12.5 }}>
               Open Locker
             </Link>
