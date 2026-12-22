@@ -7,7 +7,9 @@ export async function createClient() {
   const config = getConfig();
   if (!config) throw new Error('Supabase is not configured');
   const jar = await cookies();
+  const unlockToken = jar.get('spaces_personal_unlock')?.value;
   return createServerClient(config.url, config.key, {
+    ...(unlockToken ? { global: { headers: { 'x-spaces-unlock': unlockToken } } } : {}),
     cookies: {
       getAll: () => jar.getAll(),
       setAll(values) {
