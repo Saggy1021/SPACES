@@ -7,3 +7,15 @@ next-env.d.ts
 *.tsbuildinfo
 .DS_Store
 coverage/
+
+# Android / TWA signing secrets & release binaries
+*.jks
+*.keystore
+*.apk
+*.aab
+signing.properties
+release/
+android/local.properties
+
+.vercel
+.env*

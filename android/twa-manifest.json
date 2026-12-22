@@ -1,0 +1,48 @@
+{
+  "packageId": "com.saggy.spaces",
+  "host": "spaces-v2.vercel.app",
+  "name": "Spaces",
+  "launcherName": "Spaces",
+  "display": "standalone",
+  "themeColor": "#24272C",
+  "themeColorDark": "#050506",
+  "navigationColor": "#050506",
+  "navigationColorDark": "#050506",
+  "navigationDividerColor": "#24272C",
+  "navigationDividerColorDark": "#24272C",
+  "backgroundColor": "#050506",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://spaces-v2.vercel.app/icon-512.png",
+  "maskableIconUrl": "https://spaces-v2.vercel.app/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "C:\\Users\\sagni\\.spaces-android\\spaces-release.jks",
+    "alias": "spaces"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://spaces-v2.vercel.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://spaces-v2.vercel.app/",
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "fingerprints": [
+    {
+      "name": "release",
+      "value": "35:E8:74:0F:C8:E4:82:5E:34:38:CA:62:44:DD:65:FD:12:C1:FC:06:D3:17:1E:DE:76:76:C9:00:5F:8E:CA:BC"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

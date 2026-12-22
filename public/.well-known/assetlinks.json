@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.saggy.spaces",
+      "sha256_cert_fingerprints": [
+        "35:E8:74:0F:C8:E4:82:5E:34:38:CA:62:44:DD:65:FD:12:C1:FC:06:D3:17:1E:DE:76:76:C9:00:5F:8E:CA:BC"
+      ]
+    }
+  }
+]
