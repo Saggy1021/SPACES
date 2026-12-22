@@ -12,6 +12,7 @@ import {
 import { getDriveConfig, uploadBytesToDrive } from '@/lib/drive';
 import {
   brokerOwnerAccessToken,
+  getBrokerAdminClient,
   ensureSpacesRootFolder,
   provisionSpaceFolderBundle,
 } from '@/lib/drive-broker';
@@ -108,7 +109,10 @@ export async function POST(request: NextRequest) {
     const category = (FILE_CATEGORIES as readonly string[]).includes(categoryRaw) ? categoryRaw : 'Document';
     const expiryDate = /^\d{4}-\d{2}-\d{2}$/.test(expiryRaw) ? expiryRaw : null;
 
-    const { error: regErr } = await client.rpc('register_file', {
+    const admin = getBrokerAdminClient();
+    if (!admin) throw new Error('Server broker unavailable.');
+    const { error: regErr } = await admin.rpc('srv_register_file', {
+      p_actor_id: user.id,
       p_space_id: space.id,
       p_drive_file_id: driveFileId,
       p_folder_id: targetFolderId,

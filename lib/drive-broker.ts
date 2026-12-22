@@ -24,7 +24,7 @@ export type SpaceFolderBundle = {
  * Returns null unless SUPABASE_SERVICE_ROLE_KEY is explicitly configured.
  * NEVER imported by client components or exposed to the browser.
  */
-function getBrokerAdminClient() {
+export function getBrokerAdminClient() {
   const cfg = getConfig();
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!cfg || !serviceKey || serviceKey.startsWith('sb_publishable_')) return null;
@@ -51,20 +51,16 @@ export async function brokerOwnerAccessToken(ownerId: string): Promise<{
   const admin = getBrokerAdminClient();
   if (!driveCfg || !admin) return null;
 
-  const { data, error } = await admin
-    .schema('spaces_private')
-    .from('drive_connections')
-    .select('refresh_token_enc, root_folder_id, account_email')
-    .eq('user_id', ownerId)
-    .maybeSingle();
+  const { data, error } = await admin.rpc('srv_get_drive_token_enc', { p_user_id: ownerId });
+  const row = Array.isArray(data) ? data[0] : data;
 
-  if (error || !data?.refresh_token_enc) return null;
-  const refreshToken = decryptToken(data.refresh_token_enc, driveCfg.key);
+  if (error || !row?.refresh_token_enc) return null;
+  const refreshToken = decryptToken(row.refresh_token_enc, driveCfg.key);
   const accessToken = await refreshDriveAccessToken(driveCfg, refreshToken);
   return {
     accessToken,
-    rootFolderId: data.root_folder_id || null,
-    accountEmail: data.account_email || '',
+    rootFolderId: row.root_folder_id || null,
+    accountEmail: row.account_email || '',
   };
 }
 

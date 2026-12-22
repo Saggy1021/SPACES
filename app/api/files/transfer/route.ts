@@ -6,6 +6,7 @@ import { subfolderKeyForCategory } from '@/lib/files';
 import { deleteDriveFile, downloadBytesFromDrive, uploadBytesToDrive } from '@/lib/drive';
 import {
   brokerOwnerAccessToken,
+  getBrokerAdminClient,
   ensureSpacesRootFolder,
   provisionSpaceFolderBundle,
 } from '@/lib/drive-broker';
@@ -123,7 +124,10 @@ export async function POST(request: NextRequest) {
       bytes
     );
 
-    const { error: regErr } = await client.rpc('register_file', {
+    const admin = getBrokerAdminClient();
+    if (!admin) throw new Error('Server broker unavailable.');
+    const { error: regErr } = await admin.rpc('srv_register_file', {
+      p_actor_id: user.id,
       p_space_id: destSpace.id,
       p_drive_file_id: newDriveId,
       p_folder_id: targetFolderId,
