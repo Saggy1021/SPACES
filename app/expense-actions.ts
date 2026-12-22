@@ -119,18 +119,39 @@ export async function updateExpenseAction(
     const { data: { user }, error: authErr } = await client.auth.getUser();
     if (authErr || !user) return { error: 'Session expired. Sign in again.' };
 
-    const { error } = await client.rpc('update_expense', {
-      p_id: id,
-      p_space_id: spaceId,
-      p_title: title,
-      p_merchant: merchant,
-      p_category: category,
-      p_notes: notes,
-      p_amount_minor: amountMinor,
-      p_spent_on: spentOn,
-      p_paid_by: paidBy,
-      p_participants: participants,
-    });
+    const splitMethod = f(form, 'split_method') || 'equal';
+    const allocationsRaw = f(form, 'allocations_json');
+    let parsedAllocs: unknown = null;
+    if (allocationsRaw) {
+      try { parsedAllocs = JSON.parse(allocationsRaw); } catch { return { error: 'Invalid split allocations.' }; }
+    }
+
+    const { error } = parsedAllocs && Array.isArray(parsedAllocs)
+      ? await client.rpc('update_expense_with_splits', {
+          p_id: id,
+          p_space_id: spaceId,
+          p_title: title,
+          p_merchant: merchant,
+          p_category: category,
+          p_notes: notes,
+          p_amount_minor: amountMinor,
+          p_spent_on: spentOn,
+          p_paid_by: paidBy,
+          p_split_method: splitMethod,
+          p_allocations: parsedAllocs,
+        })
+      : await client.rpc('update_expense', {
+          p_id: id,
+          p_space_id: spaceId,
+          p_title: title,
+          p_merchant: merchant,
+          p_category: category,
+          p_notes: notes,
+          p_amount_minor: amountMinor,
+          p_spent_on: spentOn,
+          p_paid_by: paidBy,
+          p_participants: participants,
+        });
     if (error) return { error: friendlyError(error.code, error.message) };
   } catch {
     return { error: 'Connection failed. Please try again.' };
