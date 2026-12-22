@@ -22,6 +22,7 @@ export function SecuritySettingsClient({
   const [method, setMethod] = useState<'pin6' | 'password'>(initialMethod);
   const [timeoutMinutes, setTimeoutMinutes] = useState(initialTimeout);
   const [secret, setSecret] = useState('');
+  const [currentSecret, setCurrentSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +36,7 @@ export function SecuritySettingsClient({
       enabled,
       lockMethod: method,
       secret,
+      currentSecret,
       timeoutMinutes,
     });
     setBusy(false);
@@ -43,6 +45,7 @@ export function SecuritySettingsClient({
       return;
     }
     setSecret('');
+    setCurrentSecret('');
     setMsg(enabled ? 'Personal Space lock saved.' : 'Personal Space lock disabled.');
   };
 
@@ -68,6 +71,19 @@ export function SecuritySettingsClient({
           <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
           Enable extra Personal Space lock
         </label>
+
+        {initialEnabled && (
+          <label className="field">
+            <span>Current PIN or Password (required to update/disable)</span>
+            <input
+              type="password"
+              value={currentSecret}
+              onChange={e => setCurrentSecret(e.target.value)}
+              placeholder="Enter current credential"
+              required
+            />
+          </label>
+        )}
 
         {enabled && (
           <>
