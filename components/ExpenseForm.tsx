@@ -13,12 +13,12 @@ import {
   EXPENSE_CATEGORIES,
   amountInput,
   parseAmountMinor,
-  splitEquallyMinor,
   todayKolkataISO,
   type ExpenseView,
   type SpaceMemberOption,
 } from '@/lib/expenses';
-import { money } from '@/lib/spaces';
+import { SplitEditor, evaluateSplitState } from '@/components/SplitEditor';
+import type { SplitMethod } from '@/lib/splits';
 
 export function ExpenseForm({
   spaceId,
@@ -62,22 +62,32 @@ export function ExpenseForm({
       : activeMembers.map(m => m.user_id)
   );
 
+  const [splitMethod, setSplitMethod] = useState<SplitMethod>(expense?.split_method ?? 'equal');
+  const [splitValues, setSplitValues] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    if (expense?.split_inputs && Array.isArray(expense.split_inputs)) {
+      for (const item of expense.split_inputs) {
+        if (item.user_id && item.input_value !== undefined && item.input_value !== null) {
+          init[item.user_id] =
+            expense.split_method === 'exact'
+              ? (Number(item.input_value) / 100).toFixed(2)
+              : String(item.input_value);
+        }
+      }
+    }
+    return init;
+  });
+
   const minor = parseAmountMinor(amount);
-  const previewSplits = useMemo(
-    () => (minor && selected.length > 0 ? splitEquallyMinor(minor, selected) : []),
-    [minor, selected]
+  const splitEval = useMemo(
+    () => (minor ? evaluateSplitState(minor, splitMethod, selected, splitValues) : { ok: false as const, error: 'Enter amount first.', remainderMinor: 0 }),
+    [minor, splitMethod, selected, splitValues]
   );
 
   const labelMap = useMemo(
     () => new Map(members.map(m => [m.user_id, m.label])),
     [members]
   );
-
-  const toggleParticipant = (uid: string) => {
-    setSelected(prev =>
-      prev.includes(uid) ? prev.filter(id => id !== uid) : [...prev, uid]
-    );
-  };
 
   return (
     <>
@@ -160,60 +170,30 @@ export function ExpenseForm({
         </label>
 
         <fieldset>
-          <legend>Equal split participants</legend>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {activeMembers.length > 1 && (
-              <button
-                type="button"
-                className="chip chip-default"
-                onClick={() => setSelected([paidBy])}
-              >
-                Only payer
-              </button>
-            )}
-            {activeMembers.length > 1 && (
-              <button
-                type="button"
-                className="chip chip-default"
-                onClick={() => setSelected(activeMembers.map(m => m.user_id))}
-              >
-                All ({activeMembers.length})
-              </button>
-            )}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-            {activeMembers.map(m => {
-              const checked = selected.includes(m.user_id);
-              const splitAmt = previewSplits.find(s => s.user_id === m.user_id)?.share_minor;
-              return (
-                <label
-                  key={m.user_id}
-                  className="stitch-row"
-                  style={{ padding: '8px 12px', borderRadius: 12, border: '1px solid var(--border-chrome)', cursor: 'pointer' }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5 }}>
-                    <input
-                      type="checkbox"
-                      name="participants"
-                      value={m.user_id}
-                      checked={checked}
-                      onChange={() => toggleParticipant(m.user_id)}
-                    />
-                    <span>{m.label}{m.user_id === currentUserId ? ' (You)' : ''}</span>
-                  </span>
-                  <span className="mono small muted">
-                    {checked && splitAmt !== undefined ? money(splitAmt, currency) : '—'}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-          {previewSplits.length > 0 && minor && (
-            <p className="muted small" style={{ marginTop: 8 }}>
-              Split total verified: {money(previewSplits.reduce((s, r) => s + r.share_minor, 0), currency)} ({previewSplits.length}{' '}
-              {previewSplits.length === 1 ? 'person' : 'people'}).
-            </p>
-          )}
+          <legend>Split between members</legend>
+          <input type="hidden" name="split_method" value={splitMethod} />
+          <input
+            type="hidden"
+            name="allocations_json"
+            value={splitEval.ok ? JSON.stringify(splitEval.allocations) : ''}
+          />
+          {selected.map(uid => (
+            <input key={uid} type="hidden" name="participants" value={uid} />
+          ))}
+          <SplitEditor
+            totalMinor={minor ?? 0}
+            currency={currency}
+            members={activeMembers.map(m => ({
+              id: m.user_id,
+              label: `${m.label}${m.user_id === currentUserId ? ' (You)' : ''}`,
+            }))}
+            method={splitMethod}
+            selectedIds={selected}
+            values={splitValues}
+            onMethodChange={setSplitMethod}
+            onSelectedChange={setSelected}
+            onValuesChange={setSplitValues}
+          />
         </fieldset>
 
         <label className="field">
@@ -234,7 +214,7 @@ export function ExpenseForm({
           <Link href={`/spaces/${spaceId}/expenses`} className="btn btn-secondary">
             Cancel
           </Link>
-          <button type="submit" className="btn btn-primary" disabled={pending || !canManage}>
+          <button type="submit" className="btn btn-primary" disabled={pending || !canManage || !splitEval.ok}>
             {pending ? 'Saving…' : isEdit ? 'Save Changes' : 'Save Expense'}
           </button>
         </div>

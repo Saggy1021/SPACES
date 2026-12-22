@@ -28,6 +28,8 @@ export type ExpenseRow = {
   created_by: string;
   created_at: string;
   updated_at: string;
+  split_method?: 'equal' | 'percentage' | 'exact' | 'shares';
+  split_inputs?: Array<{ user_id: string; share_minor?: number; input_value?: number }>;
 };
 
 export type SplitRow = {

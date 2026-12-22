@@ -47,19 +47,40 @@ export async function createExpenseAction(
     const { data: { user }, error: authErr } = await client.auth.getUser();
     if (authErr || !user) return { error: 'Session expired. Sign in again.' };
 
-    const { error } = await client.rpc('create_expense', {
-      p_space_id: spaceId,
-      p_kind: 'expense',
-      p_title: title,
-      p_merchant: merchant,
-      p_category: category,
-      p_notes: notes,
-      p_amount_minor: amountMinor,
-      p_spent_on: spentOn,
-      p_paid_by: paidBy,
-      p_participants: participants,
-      p_idempotency_key: idempotencyKey && idempotencyKey.length >= 8 ? idempotencyKey : null,
-    });
+    const splitMethod = f(form, 'split_method') || 'equal';
+    const allocationsRaw = f(form, 'allocations_json');
+    let parsedAllocs: unknown = null;
+    if (allocationsRaw) {
+      try { parsedAllocs = JSON.parse(allocationsRaw); } catch { return { error: 'Invalid split allocations.' }; }
+    }
+
+    const { error } = parsedAllocs && Array.isArray(parsedAllocs)
+      ? await client.rpc('create_expense_with_splits', {
+          p_space_id: spaceId,
+          p_title: title,
+          p_merchant: merchant,
+          p_category: category,
+          p_notes: notes,
+          p_amount_minor: amountMinor,
+          p_spent_on: spentOn,
+          p_paid_by: paidBy,
+          p_idempotency_key: idempotencyKey && idempotencyKey.length >= 8 ? idempotencyKey : null,
+          p_split_method: splitMethod,
+          p_allocations: parsedAllocs,
+        })
+      : await client.rpc('create_expense', {
+          p_space_id: spaceId,
+          p_kind: 'expense',
+          p_title: title,
+          p_merchant: merchant,
+          p_category: category,
+          p_notes: notes,
+          p_amount_minor: amountMinor,
+          p_spent_on: spentOn,
+          p_paid_by: paidBy,
+          p_participants: participants,
+          p_idempotency_key: idempotencyKey && idempotencyKey.length >= 8 ? idempotencyKey : null,
+        });
     if (error) return { error: friendlyError(error.code, error.message) };
   } catch {
     return { error: 'Connection failed. Please try again.' };
