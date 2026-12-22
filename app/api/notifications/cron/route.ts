@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { getConfig } from '@/lib/supabase/config';
 import { formatNotificationPreview } from '@/lib/notifications';
 import { advanceRecurringDate, type RecurrenceFrequency } from '@/lib/recurring';
+import { isWebPushConfigured, sendWebPush } from '@/lib/web-push';
 
 /**
  * Background scheduler endpoint (call from Supabase Cron or Vercel Cron).
@@ -131,9 +132,47 @@ export async function POST(request: NextRequest) {
       await admin.from('notification_jobs').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', job.id);
       sent++;
     } else {
-      // Push delivery requires VAPID web-push library setup (honestly skipped if absent)
-      await admin.from('notification_jobs').update({ status: 'skipped', last_error: 'VAPID push sender not configured yet' }).eq('id', job.id);
-      skipped++;
+      if (!isWebPushConfigured()) {
+        await admin.from('notification_jobs').update({ status: 'skipped', last_error: 'VAPID keys not set in server env' }).eq('id', job.id);
+        skipped++;
+        continue;
+      }
+      const { data: subs } = await admin
+        .from('push_subscriptions')
+        .select('id, endpoint, p256dh, auth')
+        .eq('user_id', job.user_id);
+
+      if (!subs || subs.length === 0) {
+        await admin.from('notification_jobs').update({ status: 'skipped', last_error: 'No active push subscriptions' }).eq('id', job.id);
+        skipped++;
+        continue;
+      }
+
+      let deliveredAny = false;
+      for (const sub of subs) {
+        const res = await sendWebPush(
+          { id: String(sub.id), endpoint: String(sub.endpoint), p256dh: String(sub.p256dh), auth: String(sub.auth) },
+          {
+            title: preview.title,
+            body: preview.body,
+            url: job.space_id ? `/spaces/${job.space_id}/notes` : '/notifications',
+            tag: `spaces-job-${job.id}`,
+          }
+        );
+        if (res.ok) {
+          deliveredAny = true;
+        } else if (res.expired) {
+          await admin.from('push_subscriptions').delete().eq('id', sub.id);
+        }
+      }
+
+      if (deliveredAny) {
+        await admin.from('notification_jobs').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', job.id);
+        sent++;
+      } else {
+        await admin.from('notification_jobs').update({ status: 'failed', last_error: 'Push delivery failed for all devices' }).eq('id', job.id);
+        failed++;
+      }
     }
   }
 
