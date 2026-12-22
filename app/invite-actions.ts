@@ -129,6 +129,8 @@ export async function removeMemberAction(form: FormData) {
   });
 
   if (permId) {
+    const admin = getBrokerAdminClient();
+    if (!admin) return;
     try {
       const [{ data: space }, { data: folder }] = await Promise.all([
         client.from('spaces').select('owner_id').eq('id', spaceId).maybeSingle(),
@@ -138,7 +140,7 @@ export async function removeMemberAction(form: FormData) {
         const broker = await brokerOwnerAccessToken(space.owner_id);
         if (broker) {
           await revokeFolderPermission(broker.accessToken, folder.space_folder_id, String(permId));
-          await client.rpc('record_drive_permission_state', {
+          await admin.rpc('srv_record_drive_permission', {
             p_space_id: spaceId,
             p_user_id: userId,
             p_drive_permission_id: String(permId),
@@ -148,7 +150,7 @@ export async function removeMemberAction(form: FormData) {
         }
       }
     } catch {
-      await client.rpc('record_drive_permission_state', {
+      await admin.rpc('srv_record_drive_permission', {
         p_space_id: spaceId,
         p_user_id: userId,
         p_drive_permission_id: String(permId),
@@ -177,10 +179,13 @@ export async function retryDrivePermissionSyncAction(form: FormData) {
   const broker = await brokerOwnerAccessToken(space.owner_id);
   if (!broker) return;
 
+  const admin = getBrokerAdminClient();
+  if (!admin) return;
+
   try {
     if (perm.status === 'revoke_pending' && perm.drive_permission_id) {
       await revokeFolderPermission(broker.accessToken, folder.space_folder_id, perm.drive_permission_id);
-      await client.rpc('record_drive_permission_state', {
+      await admin.rpc('srv_record_drive_permission', {
         p_space_id: spaceId,
         p_user_id: userId,
         p_drive_permission_id: perm.drive_permission_id,
@@ -189,7 +194,7 @@ export async function retryDrivePermissionSyncAction(form: FormData) {
       });
     } else if (perm.status === 'pending' || perm.status === 'failed') {
       const pid = await grantFolderViewerPermission(broker.accessToken, folder.space_folder_id, perm.email);
-      await client.rpc('record_drive_permission_state', {
+      await admin.rpc('srv_record_drive_permission', {
         p_space_id: spaceId,
         p_user_id: userId,
         p_drive_permission_id: pid,
@@ -198,7 +203,7 @@ export async function retryDrivePermissionSyncAction(form: FormData) {
       });
     }
   } catch {
-    await client.rpc('record_drive_permission_state', {
+    await admin.rpc('srv_record_drive_permission', {
       p_space_id: spaceId,
       p_user_id: userId,
       p_drive_permission_id: perm.drive_permission_id,
