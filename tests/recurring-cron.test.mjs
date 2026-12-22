@@ -10,8 +10,7 @@ test('Recurring cron route enforces Bearer CRON_SECRET auth', async () => {
   assert.match(src, /status:\s*401/);
   assert.match(src, /auto_record/);
   assert.match(src, /needs_review/);
-  assert.match(src, /idempotency_key/);
-  assert.match(src, /recurring_occurrences/);
+  assert.match(src, /cron_record_recurring_occurrence/);
 });
 
 test('Recurring cron catch-up preserves month-end anchor across missed months', () => {

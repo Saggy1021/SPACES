@@ -3,7 +3,6 @@ import { createClient } from '@supabase/supabase-js';
 import { getConfig } from '@/lib/supabase/config';
 import { formatNotificationPreview } from '@/lib/notifications';
 import { advanceRecurringDate, type RecurrenceFrequency } from '@/lib/recurring';
-import { calculateSplits, type SplitMethod } from '@/lib/splits';
 
 /**
  * Background scheduler endpoint (call from Supabase Cron or Vercel Cron).
@@ -195,95 +194,20 @@ export async function POST(request: NextRequest) {
 
     while (status === 'active' && dueDate <= todayIst && catchup < 12) {
       catchup++;
-      const { data: existingOcc } = await admin
-        .from('recurring_occurrences')
-        .select('id, status')
-        .eq('recurring_id', rec.id)
-        .eq('due_date', dueDate)
-        .maybeSingle();
+      const { data: expId, error: rpcErr } = await admin.rpc('cron_record_recurring_occurrence', {
+        p_recurring_id: rec.id,
+        p_due_date: dueDate,
+      });
 
-      if (existingOcc && (existingOcc.status === 'recorded' || existingOcc.status === 'skipped')) {
-        dueDate = advanceRecurringDate(dueDate, rec.frequency as RecurrenceFrequency, {
-          anchorDay: rec.anchor_day,
-          intervalDays: rec.interval_days,
-        });
-        continue;
-      }
-
-      const splitMethod = (['equal', 'percentage', 'exact', 'shares'].includes(rec.split_mode)
-        ? rec.split_mode
-        : 'equal') as SplitMethod;
-      const splitResult = calculateSplits(
-        Number(rec.amount_minor),
-        splitMethod,
-        participants.map(userId => ({ userId }))
-      );
-
-      if (!splitResult.ok) {
-        await admin
-          .from('recurring_expenses')
-          .update({ status: 'needs_review', updated_at: new Date().toISOString() })
-          .eq('id', rec.id);
-        status = 'needs_review';
-        recFlagged++;
+      if (rpcErr || !expId) {
+        if (!expId && !rpcErr) {
+          recFlagged++;
+        } else {
+          recSkipped++;
+        }
         break;
       }
 
-      const idemKey = `rec-${String(rec.id).slice(0, 12)}-${dueDate.replace(/-/g, '')}`;
-      const { data: insertedExp, error: expErr } = await admin
-        .from('expenses')
-        .upsert(
-          {
-            space_id: rec.space_id,
-            kind: 'expense',
-            title: rec.title,
-            merchant: rec.merchant ?? '',
-            category: rec.category ?? 'Bills',
-            notes: rec.notes ?? '',
-            amount_minor: rec.amount_minor,
-            currency: space.currency,
-            spent_on: dueDate,
-            paid_by: rec.paid_by,
-            created_by: rec.created_by,
-            idempotency_key: idemKey,
-            split_method: splitMethod,
-          },
-          { onConflict: 'space_id,idempotency_key', ignoreDuplicates: true }
-        )
-        .select('id')
-        .maybeSingle();
-
-      if (expErr) {
-        recSkipped++;
-        break;
-      }
-
-      const expenseId = insertedExp?.id;
-      if (expenseId) {
-        await admin.from('expense_splits').upsert(
-          splitResult.allocations.map(a => ({
-            expense_id: expenseId,
-            space_id: rec.space_id,
-            user_id: a.user_id,
-            share_minor: a.share_minor,
-          })),
-          { onConflict: 'expense_id,user_id', ignoreDuplicates: true }
-        );
-      }
-
-      await admin.from('recurring_occurrences').upsert(
-        {
-          recurring_id: rec.id,
-          space_id: rec.space_id,
-          due_date: dueDate,
-          status: 'recorded',
-          expense_id: expenseId ?? null,
-          recorded_at: new Date().toISOString(),
-        },
-        { onConflict: 'recurring_id,due_date', ignoreDuplicates: true }
-      );
-
-      // In-app notification for the creator respecting space privacy
       const recPreview = formatNotificationPreview('Recurring expense recorded', space.kind as 'personal' | 'shared', true);
       await admin.from('notifications').insert({
         user_id: rec.created_by,
@@ -300,23 +224,12 @@ export async function POST(request: NextRequest) {
         anchorDay: rec.anchor_day,
         intervalDays: rec.interval_days,
       });
-
       if (rec.is_emi && rec.emi_total_installments && emiCount >= Number(rec.emi_total_installments)) {
         status = 'completed';
       } else if (rec.end_date && dueDate > String(rec.end_date)) {
         status = 'completed';
       }
     }
-
-    await admin
-      .from('recurring_expenses')
-      .update({
-        next_due_date: dueDate,
-        emi_recorded_installments: emiCount,
-        status,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', rec.id);
   }
 
   return NextResponse.json({
