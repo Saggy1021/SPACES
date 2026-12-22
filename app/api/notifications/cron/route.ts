@@ -137,10 +137,15 @@ export async function POST(request: NextRequest) {
         skipped++;
         continue;
       }
-      const { data: subs } = await admin
-        .from('push_subscriptions')
-        .select('id, endpoint, p256dh, auth')
-        .eq('user_id', job.user_id);
+      const { data: subs, error: subErr } = await admin.rpc('srv_get_push_subscriptions', {
+        p_user_id: job.user_id,
+      });
+
+      if (subErr) {
+        await admin.from('notification_jobs').update({ status: 'failed', last_error: 'Subscription lookup failed' }).eq('id', job.id);
+        failed++;
+        continue;
+      }
 
       if (!subs || subs.length === 0) {
         await admin.from('notification_jobs').update({ status: 'skipped', last_error: 'No active push subscriptions' }).eq('id', job.id);
@@ -151,7 +156,12 @@ export async function POST(request: NextRequest) {
       let deliveredAny = false;
       for (const sub of subs) {
         const res = await sendWebPush(
-          { id: String(sub.id), endpoint: String(sub.endpoint), p256dh: String(sub.p256dh), auth: String(sub.auth) },
+          {
+            id: String(sub.id),
+            endpoint: String(sub.endpoint),
+            p256dh: String(sub.p256dh),
+            auth: String(sub.auth_secret),
+          },
           {
             title: preview.title,
             body: preview.body,
@@ -162,7 +172,7 @@ export async function POST(request: NextRequest) {
         if (res.ok) {
           deliveredAny = true;
         } else if (res.expired) {
-          await admin.from('push_subscriptions').delete().eq('id', sub.id);
+          await admin.rpc('srv_delete_push_subscription', { p_subscription_id: sub.id });
         }
       }
 

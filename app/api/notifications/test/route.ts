@@ -30,10 +30,16 @@ export async function POST() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: subs } = await admin
-    .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth')
-    .eq('user_id', user.id);
+  const { data: subs, error: subErr } = await admin.rpc('srv_get_push_subscriptions', {
+    p_user_id: user.id,
+  });
+
+  if (subErr) {
+    return NextResponse.json(
+      { ok: false, error: 'Could not query push subscriptions.' },
+      { status: 500 }
+    );
+  }
 
   if (!subs || subs.length === 0) {
     return NextResponse.json(
@@ -48,7 +54,12 @@ export async function POST() {
 
   for (const sub of subs) {
     const res = await sendWebPush(
-      { id: String(sub.id), endpoint: String(sub.endpoint), p256dh: String(sub.p256dh), auth: String(sub.auth) },
+      {
+        id: String(sub.id),
+        endpoint: String(sub.endpoint),
+        p256dh: String(sub.p256dh),
+        auth: String(sub.auth_secret),
+      },
       {
         title: 'Spaces — Test Notification',
         body: 'Server-to-device Web Push delivery is working.',
@@ -59,7 +70,7 @@ export async function POST() {
     if (res.ok) {
       sent++;
     } else if (res.expired) {
-      await admin.from('push_subscriptions').delete().eq('id', sub.id);
+      await admin.rpc('srv_delete_push_subscription', { p_subscription_id: sub.id });
       removed++;
     } else {
       failed++;
