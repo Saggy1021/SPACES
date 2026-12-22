@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isUUID } from '@/lib/spaces';
+import { canAccessSpace, getBrokerUnlockProof } from '@/lib/personal-access';
 import { subfolderKeyForCategory } from '@/lib/files';
 import { deleteDriveFile, downloadBytesFromDrive, uploadBytesToDrive } from '@/lib/drive';
 import {
@@ -75,6 +76,19 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  if (mode === 'move' && srcFile.uploaded_by !== user.id && srcFile.drive_owner_id !== user.id) {
+    const { data: manager } = await client.from('space_members').select('role,status')
+      .eq('space_id', sourceSpaceId).eq('user_id', user.id).maybeSingle();
+    if (manager?.role !== 'admin' || manager.status !== 'active')
+      return NextResponse.json({ error: 'Only the uploader or room manager can move this file.' }, { status: 403 });
+  }
+  const proof = await getBrokerUnlockProof(client, user.id);
+  if (!proof || !await canAccessSpace(client, sourceSpaceId, mode === 'move')
+      || !await canAccessSpace(client, destSpaceId, true)) {
+    return NextResponse.json({ error: 'Source or destination locked, or transfer not permitted.' }, { status: 403 });
+  }
+  const admin = getBrokerAdminClient();
+  if (!admin) return NextResponse.json({ error: 'Server broker unavailable.' }, { status: 503 });
   const srcBroker = await brokerOwnerAccessToken(srcFile.drive_owner_id);
   const destBroker = await brokerOwnerAccessToken(destSpace.owner_id);
   if (!srcBroker || !destBroker) {
@@ -124,9 +138,18 @@ export async function POST(request: NextRequest) {
       bytes
     );
 
-    const admin = getBrokerAdminClient();
-    if (!admin) throw new Error('Server broker unavailable.');
-    const { error: regErr } = await admin.rpc('srv_register_file', {
+    // Verify the actual destination bytes, not only the original.
+    try {
+      const copied = await downloadBytesFromDrive(destBroker.accessToken, newDriveId);
+      if (createHash('sha256').update(Buffer.from(copied)).digest('hex') !== sha256) throw new Error('Copy integrity mismatch');
+      if (!await canAccessSpace(client, sourceSpaceId, mode === 'move') || !await canAccessSpace(client, destSpaceId, true))
+        throw new Error('Space access changed');
+    } catch (error) {
+      await deleteDriveFile(destBroker.accessToken, newDriveId).catch(() => {});
+      throw error;
+    }
+    const { data: registeredId, error: regErr } = await admin.rpc('srv_register_verified_file', {
+      ...proof,
       p_actor_id: user.id,
       p_space_id: destSpace.id,
       p_drive_file_id: newDriveId,
@@ -138,10 +161,26 @@ export async function POST(request: NextRequest) {
       p_category: srcFile.category,
       p_expiry_date: srcFile.expiry_date,
       p_idempotency_key: idempotencyKey,
+      p_source_file_id: srcFile.id,
+      p_move: mode === 'move',
     });
     if (regErr) {
-      await deleteDriveFile(destBroker.accessToken, newDriveId).catch(() => {});
+      if (/^[0-9A-Z]{5}$/.test(regErr.code || '')) await deleteDriveFile(destBroker.accessToken, newDriveId).catch(() => {});
       throw regErr;
+    }
+
+    if (registeredId !== newDriveId) {
+      await deleteDriveFile(destBroker.accessToken, newDriveId).catch(() => {});
+      // A retry may reference an already registered file. Verify that exact
+      // file too before a Move removes the original.
+      try {
+        if (typeof registeredId !== 'string' || !registeredId) throw new Error('Missing registered file');
+        const existing = await downloadBytesFromDrive(destBroker.accessToken, registeredId);
+        if (createHash('sha256').update(Buffer.from(existing)).digest('hex') !== sha256)
+          throw new Error('Registered copy integrity mismatch');
+      } catch {
+        return NextResponse.json({ error: 'Previously registered copy could not be verified. The original was preserved.' }, { status: 409 });
+      }
     }
 
     // Delete original ONLY after verified destination creation & registration
@@ -150,9 +189,9 @@ export async function POST(request: NextRequest) {
         p_id: srcFile.id,
         p_space_id: sourceSpaceId,
       });
-      if (!delErr && deletedId) {
-        await deleteDriveFile(srcBroker.accessToken, String(deletedId)).catch(() => {});
-      }
+      if (delErr || !deletedId) return NextResponse.json({ error: 'Copy saved, but the original could not be removed. Check both rooms.' }, { status: 409 });
+      try { await deleteDriveFile(srcBroker.accessToken, String(deletedId)); }
+      catch { return NextResponse.json({ error: 'Copy saved and original removed from Spaces; Drive deletion failed. Check the original Drive folder.' }, { status: 502 }); }
     }
 
     return NextResponse.json(

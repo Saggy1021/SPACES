@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { canAccessSpace } from '@/lib/personal-access';
 import { LockKeyhole, ShieldAlert } from 'lucide-react';
 import { loadSessionAndSpaces } from '@/lib/data';
 import { isUUID } from '@/lib/spaces';
@@ -36,6 +38,7 @@ export default async function SpaceSettingsPage({
     );
   }
 
+  if (space.kind === 'personal' && !await canAccessSpace(await createClient(), space.id)) redirect('/personal/unlock');
   const canEdit = space.role === 'owner' || space.role === 'admin';
   if (!canEdit) {
     return (

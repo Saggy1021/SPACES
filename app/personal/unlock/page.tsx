@@ -15,7 +15,8 @@ export default async function PersonalUnlockPage() {
   if (session.status === 'error') return <ProblemView message={session.message} />;
 
   const supabase = await createClient();
-  const { data } = await supabase.rpc('get_own_lock_status');
+  const { data, error } = await supabase.rpc('get_own_lock_status');
+  if (error) return <ProblemView message="Could not verify Personal Space lock status. Please try again." />;
   const row = data?.[0];
   const enabled = Boolean(row?.enabled);
   const lockMethod = (row?.lock_method === 'password' ? 'password' : 'pin6') as 'pin6' | 'password';

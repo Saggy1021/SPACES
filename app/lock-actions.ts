@@ -6,8 +6,10 @@ import { createClient as createServiceClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { getConfig } from '@/lib/supabase/config';
 import { generateUnlockToken, hashLockSecret, verifyLockSecret } from '@/lib/lock';
+import { getVerifiedSessionId, UNLOCK_COOKIE } from '@/lib/personal-access';
 
-const UNLOCK_COOKIE = 'spaces_personal_unlock';
+type LockResult = { ok: true } | { ok: false; error: string };
+const wrongCredential = { ok: false, error: 'Incorrect PIN or password. Five attempts trigger a five-minute cooldown.' } as const;
 
 function getAdminClient() {
   const cfg = getConfig();
@@ -24,109 +26,95 @@ export async function savePersonalLockAction(input: {
   secret: string;
   currentSecret?: string;
   timeoutMinutes: number;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+}): Promise<LockResult> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: 'Sign in required' };
-
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user || !await getVerifiedSessionId(supabase, user.id)) return { ok: false, error: 'Sign in required' };
   const admin = getAdminClient();
   if (!admin) return { ok: false, error: 'Server credentials not configured.' };
 
-  // Require current credential verification before disabling or changing an existing lock
-  const { data: existingRows } = await admin.rpc('srv_get_lock_secret', { p_user_id: user.id });
-  const existing = existingRows?.[0];
-  if (existing?.enabled && existing?.secret_hash) {
-    if (!input.currentSecret || !verifyLockSecret(input.currentSecret, String(existing.secret_hash))) {
-      return { ok: false, error: 'Enter your current PIN or password to change lock settings.' };
-    }
+  if (typeof input.enabled !== 'boolean' || !['pin6', 'password'].includes(input.lockMethod)
+      || typeof input.secret !== 'string' || input.secret.length > 128
+      || (input.currentSecret !== undefined && (typeof input.currentSecret !== 'string' || input.currentSecret.length > 128))) {
+    return { ok: false, error: 'Invalid lock settings.' };
+  }
+  if (input.enabled && input.secret) {
+    if (input.lockMethod === 'pin6' && !/^\d{6}$/.test(input.secret)) return { ok: false, error: 'Enter exactly 6 digits for your PIN.' };
+    if (input.lockMethod === 'password' && input.secret.length < 8) return { ok: false, error: 'Password must be at least 8 characters.' };
   }
 
-  if (input.enabled) {
-    if (input.secret) {
-      if (input.lockMethod === 'pin6' && !/^\d{6}$/.test(input.secret)) {
-        return { ok: false, error: 'Enter exactly 6 digits for your PIN.' };
-      }
-      if (input.lockMethod === 'password' && input.secret.length < 8) {
-        return { ok: false, error: 'Password must be at least 8 characters.' };
-      }
-    } else if (!existing?.secret_hash) {
-      return { ok: false, error: 'Set a PIN or password to enable the lock.' };
-    }
+  const { data, error } = await admin.rpc('srv_reserve_lock_attempt', { p_user_id: user.id });
+  const existing = data?.[0];
+  if (error || !existing) return { ok: false, error: 'Could not verify lock settings.' };
+  if (!existing.allowed) return { ok: false, error: 'Too many attempts. Wait five minutes.' };
+  if (existing.enabled && (!input.currentSecret || !existing.secret_hash
+      || !verifyLockSecret(input.currentSecret, String(existing.secret_hash)))) return wrongCredential;
+
+  if (input.enabled && !input.secret && (!existing.enabled || input.lockMethod !== existing.lock_method)) {
+    return { ok: false, error: 'Set a new PIN or password for this unlock method.' };
   }
 
-  const secretHash = input.secret ? hashLockSecret(input.secret) : null;
-  const { error } = await admin.rpc('srv_save_lock_settings', {
+  const { error: saveError } = await admin.rpc('srv_save_bound_lock_settings', {
     p_user_id: user.id,
+    p_expected_version: existing.lock_version,
     p_enabled: input.enabled,
     p_lock_method: input.lockMethod,
-    p_secret_hash: secretHash,
+    p_secret_hash: input.enabled && input.secret ? hashLockSecret(input.secret) : null,
     p_timeout_minutes: [0, 1, 5, 15, 30].includes(input.timeoutMinutes) ? input.timeoutMinutes : 5,
   });
-
-  if (error) return { ok: false, error: 'Could not save lock settings.' };
-  // Revoke previously issued unlock sessions after credential or setting change
-  await admin.rpc('srv_clear_unlock_sessions', { p_user_id: user.id });
-  revalidatePath('/settings/security');
-  revalidatePath('/personal/unlock');
+  if (saveError) return { ok: false, error: 'Could not save lock settings. Please retry.' };
+  (await cookies()).delete(UNLOCK_COOKIE);
+  revalidatePath('/', 'layout');
   return { ok: true };
 }
 
-export async function unlockPersonalSpaceAction(secret: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function unlockPersonalSpaceAction(secret: string): Promise<LockResult> {
+  if (typeof secret !== 'string' || secret.length > 128 || !secret) return wrongCredential;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: 'Sign in required' };
-
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { ok: false, error: 'Sign in required' };
+  const sessionId = await getVerifiedSessionId(supabase, user.id);
+  if (!sessionId) return { ok: false, error: 'Sign in again to unlock Personal Space.' };
   const admin = getAdminClient();
   if (!admin) return { ok: false, error: 'Server credentials not configured.' };
-
-  const { data, error } = await admin.rpc('srv_get_lock_secret', { p_user_id: user.id });
-  if (error || !data || data.length === 0) return { ok: false, error: 'Personal Space lock is not configured.' };
-
-  const row = data[0];
+  const { data, error } = await admin.rpc('srv_reserve_lock_attempt', { p_user_id: user.id });
+  const row = data?.[0];
+  if (error || !row) return { ok: false, error: 'Could not verify lock settings.' };
   if (!row.enabled) return { ok: true };
-  if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) {
-    return { ok: false, error: 'Too many failed attempts. Please wait a few minutes and try again.' };
-  }
+  if (!row.allowed) return { ok: false, error: 'Too many attempts. Wait five minutes.' };
+  if (!row.secret_hash || !verifyLockSecret(secret, String(row.secret_hash))) return wrongCredential;
 
-  if (!row.secret_hash || !verifyLockSecret(secret, String(row.secret_hash))) {
-    const { data: fail } = await admin.rpc('srv_record_lock_failure', { p_user_id: user.id });
-    const attempts = fail?.[0]?.failed_attempts ?? 1;
-    if (attempts >= 5) {
-      return { ok: false, error: 'Locked for 5 minutes after 5 failed attempts.' };
-    }
-    return { ok: false, error: `Incorrect credential (${attempts}/5 attempts).` };
-  }
-
-  const timeoutMins = Number(row.timeout_minutes);
-  const ttlSeconds = timeoutMins === 0 ? 60 : Math.max(60, (Number.isFinite(timeoutMins) ? timeoutMins : 5) * 60);
   const { raw, hash } = generateUnlockToken();
-  const { error: sessErr } = await admin.rpc('srv_create_unlock_session', {
+  const { data: ttl, error: sessErr } = await admin.rpc('srv_create_bound_unlock_session', {
     p_user_id: user.id,
+    p_auth_session_id: sessionId,
     p_token_hash: hash,
-    p_ttl_seconds: ttlSeconds,
+    p_expected_version: row.lock_version,
   });
-  if (sessErr) return { ok: false, error: 'Could not create unlock session.' };
-
-  const cookieStore = await cookies();
-  cookieStore.set(UNLOCK_COOKIE, raw, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: ttlSeconds,
-    path: '/',
+  if (sessErr || typeof ttl !== 'number' || ttl < 60 || ttl > 1800) {
+    return { ok: false, error: 'Could not create unlock session. Please retry.' };
+  }
+  (await cookies()).set(UNLOCK_COOKIE, raw, {
+    httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: ttl, path: '/',
   });
-
+  revalidatePath('/', 'layout');
   return { ok: true };
 }
 
-export async function lockPersonalSpaceNowAction(): Promise<{ ok: true }> {
+export async function lockPersonalSpaceNowAction(): Promise<LockResult> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
   const admin = getAdminClient();
-  if (user && admin) {
-    await admin.rpc('srv_clear_unlock_sessions', { p_user_id: user.id });
-  }
-  const cookieStore = await cookies();
-  cookieStore.delete(UNLOCK_COOKIE);
-  return { ok: true };
+  if (authError || !user || !admin) return { ok: false, error: 'Could not verify your session.' };
+  const { error } = await admin.rpc('srv_clear_unlock_sessions', { p_user_id: user.id });
+  (await cookies()).delete(UNLOCK_COOKIE);
+  revalidatePath('/', 'layout');
+  return error ? { ok: false, error: 'Local unlock cleared; server revocation failed. Try again.' } : { ok: true };
+}
+
+// Used by the open vault to notice revocation or expiry even without navigation.
+export async function checkPersonalDeadlineAction(spaceId: string): Promise<{ ok: boolean; deadline: string | null }> {
+  const client = await createClient();
+  const { data, error } = await client.rpc('get_personal_unlock_deadline', { p_space_id: spaceId });
+  return error ? { ok: false, deadline: null } : { ok: true, deadline: typeof data === 'string' ? data : null };
 }

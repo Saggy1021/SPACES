@@ -23,6 +23,6 @@ test('Slice 14B: service worker never caches private pages or APIs', async () =>
 
 test('Slice 14B: requireSpace enforces Personal Space lock via server unlock session', async () => {
   const src = await readFile(new URL('../lib/space-guard.ts', import.meta.url), 'utf8');
-  assert.match(src, /srv_verify_unlock_session/);
+  assert.match(src, /canAccessSpace/);
   assert.match(src, /redirect\('\/personal\/unlock'\)/);
 });

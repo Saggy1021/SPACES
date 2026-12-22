@@ -18,9 +18,10 @@ export function SecuritySettingsClient({
   initialMethod,
   initialTimeout,
 }: Props) {
+  const [wasEnabled, setWasEnabled] = useState(initialEnabled);
   const [enabled, setEnabled] = useState(initialEnabled);
   const [method, setMethod] = useState<'pin6' | 'password'>(initialMethod);
-  const [timeoutMinutes, setTimeoutMinutes] = useState(initialTimeout);
+  const [timeoutMinutes, setTimeoutMinutes] = useState(initialTimeout === 0 ? 1 : initialTimeout);
   const [secret, setSecret] = useState('');
   const [currentSecret, setCurrentSecret] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,6 +45,7 @@ export function SecuritySettingsClient({
       setError(res.error);
       return;
     }
+    setWasEnabled(enabled);
     setSecret('');
     setCurrentSecret('');
     setMsg(enabled ? 'Personal Space lock saved.' : 'Personal Space lock disabled.');
@@ -51,9 +53,12 @@ export function SecuritySettingsClient({
 
   const handleLockNow = async () => {
     setBusy(true);
-    await lockPersonalSpaceNowAction();
+    setError(null);
+    setMsg(null);
+    const result = await lockPersonalSpaceNowAction();
     setBusy(false);
-    setMsg('Personal Space locked for this session.');
+    if (!result.ok) { setError(result.error); return; }
+    setMsg('Personal Space locked on all sessions.');
   };
 
   return (
@@ -72,7 +77,7 @@ export function SecuritySettingsClient({
           Enable extra Personal Space lock
         </label>
 
-        {initialEnabled && (
+        {wasEnabled && (
           <label className="field">
             <span>Current PIN or Password (required to update/disable)</span>
             <input
@@ -98,8 +103,7 @@ export function SecuritySettingsClient({
               <label className="field">
                 <span>Auto-lock timeout</span>
                 <select value={timeoutMinutes} onChange={e => setTimeoutMinutes(Number(e.target.value))}>
-                  <option value={0}>Immediately</option>
-                  <option value={1}>1 minute</option>
+                  <option value={1}>1 minute (minimum)</option>
                   <option value={5}>5 minutes</option>
                   <option value={15}>15 minutes</option>
                   <option value={30}>30 minutes</option>
@@ -115,8 +119,8 @@ export function SecuritySettingsClient({
                 maxLength={method === 'pin6' ? 6 : 128}
                 value={secret}
                 onChange={e => setSecret(e.target.value)}
-                placeholder={initialEnabled ? 'Leave blank to keep current' : method === 'pin6' ? '••••••' : '••••••••'}
-                required={!initialEnabled}
+                placeholder={wasEnabled ? 'Leave blank to keep current' : method === 'pin6' ? '••••••' : '••••••••'}
+                required={!wasEnabled}
               />
             </label>
           </>

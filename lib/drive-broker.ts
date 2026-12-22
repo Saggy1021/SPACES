@@ -159,6 +159,31 @@ export async function provisionSpaceFolderBundle(
 }
 
 /**
+ * Do not grant Drive permissions merely because a database row contains an id.
+ * Check the registered room is an owned direct child of the private Spaces
+ * root and carries this room's existing provisioning suffix.
+ */
+export async function assertSharedRoomFolder(
+  accessToken: string, rootId: string | null, roomFolderId: string, spaceId: string
+): Promise<void> {
+  if (!rootId || rootId === roomFolderId) throw new Error('Invalid shared room folder');
+  const read = async (id: string) => {
+    const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(id)}?fields=id,name,mimeType,parents,ownedByMe,trashed,shared`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error('Could not verify Drive folder');
+    return await res.json() as { id: string; name: string; mimeType: string; parents?: string[]; ownedByMe?: boolean; trashed?: boolean; shared?: boolean };
+  };
+  const [root, room] = await Promise.all([read(rootId), read(roomFolderId)]);
+  const valid = (f: typeof root) => f.ownedByMe === true && f.trashed === false && f.mimeType === 'application/vnd.google-apps.folder';
+  if (!valid(root) || root.name !== 'Spaces' || root.shared !== false ||
+      !valid(room) || !room.parents?.includes(rootId) || !room.name.endsWith(` (${spaceId.slice(0, 6)})`)) {
+    throw new Error('Drive room folder does not belong to the private Spaces root');
+  }
+}
+
+/**
  * Grant named Google-account Viewer permission to ONE specific shared space folder.
  * NEVER sets anyone-with-link or shares root/Personal Space folders.
  */

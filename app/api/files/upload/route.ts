@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isUUID } from '@/lib/spaces';
+import { canAccessSpace, getBrokerUnlockProof } from '@/lib/personal-access';
 import {
   FILE_CATEGORIES,
   VERCEL_SAFE_PROXY_BYTES,
@@ -9,7 +10,7 @@ import {
   sanitizeFilename,
   subfolderKeyForCategory,
 } from '@/lib/files';
-import { getDriveConfig, uploadBytesToDrive } from '@/lib/drive';
+import { getDriveConfig, uploadBytesToDrive, deleteDriveFile } from '@/lib/drive';
 import {
   brokerOwnerAccessToken,
   getBrokerAdminClient,
@@ -64,6 +65,13 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const proof = await getBrokerUnlockProof(client, user.id);
+  if (!proof || !await canAccessSpace(client, spaceId, true)) {
+    return NextResponse.json({ error: 'Space locked or upload not permitted.' }, { status: 403 });
+  }
+  const admin = getBrokerAdminClient();
+  if (!admin) return NextResponse.json({ error: 'Server broker unavailable.' }, { status: 503 });
+
   // Narrow server-only owner-token broker (never exposes owner token to caller!)
   const broker = await brokerOwnerAccessToken(space.owner_id);
   if (!broker) {
@@ -109,9 +117,8 @@ export async function POST(request: NextRequest) {
     const category = (FILE_CATEGORIES as readonly string[]).includes(categoryRaw) ? categoryRaw : 'Document';
     const expiryDate = /^\d{4}-\d{2}-\d{2}$/.test(expiryRaw) ? expiryRaw : null;
 
-    const admin = getBrokerAdminClient();
-    if (!admin) throw new Error('Server broker unavailable.');
-    const { error: regErr } = await admin.rpc('srv_register_file', {
+    const { data: registeredId, error: regErr } = await admin.rpc('srv_register_verified_file', {
+      ...proof,
       p_actor_id: user.id,
       p_space_id: space.id,
       p_drive_file_id: driveFileId,
@@ -124,7 +131,14 @@ export async function POST(request: NextRequest) {
       p_expiry_date: expiryDate,
       p_idempotency_key: idempotencyKey && idempotencyKey.length >= 8 ? idempotencyKey : null,
     });
-    if (regErr) throw regErr;
+    if (regErr) {
+      // Definite database rejection: compensate for the external upload.
+      // On an ambiguous network failure retain the file rather than risk
+      // deleting a file for which the database commit actually succeeded.
+      if (/^[0-9A-Z]{5}$/.test(regErr.code || '')) await deleteDriveFile(broker.accessToken, driveFileId).catch(() => {});
+      throw regErr;
+    }
+    if (registeredId !== driveFileId) await deleteDriveFile(broker.accessToken, driveFileId).catch(() => {});
 
     return NextResponse.json(
       { ok: true, redirect: `/spaces/${space.id}/files` },

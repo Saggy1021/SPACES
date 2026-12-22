@@ -1,5 +1,7 @@
 'use server';
 
+import { cookies } from 'next/headers';
+import { UNLOCK_COOKIE } from '@/lib/personal-access';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
@@ -26,6 +28,7 @@ export async function signOut() {
   const client = await createClient();
   const { error } = await client.auth.signOut({ scope: 'local' });
   if (error) redirect('/account?error=sign-out');
+  (await cookies()).delete(UNLOCK_COOKIE);
   revalidatePath('/');
   redirect('/');
 }

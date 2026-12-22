@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { canAccessSpace } from '@/lib/personal-access';
 import {
   ArrowLeftRight,
   ChevronLeft,
@@ -55,6 +57,7 @@ export default async function SpaceOverviewPage({
   }
 
   const isPersonal = space.kind === 'personal';
+  if (space.kind === 'personal' && !await canAccessSpace(await createClient(), space.id)) redirect('/personal/unlock');
   const canEdit = space.role === 'owner' || space.role === 'admin';
   const now = new Date();
   const monthPrefix = new Intl.DateTimeFormat('en-CA', {

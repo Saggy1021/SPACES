@@ -8,10 +8,31 @@ import { getAppOrigin } from '@/lib/supabase/config';
 import { isUUID } from '@/lib/spaces';
 import {
   brokerOwnerAccessToken,
+  assertSharedRoomFolder,
   getBrokerAdminClient,
   grantFolderViewerPermission,
   revokeFolderPermission,
 } from '@/lib/drive-broker';
+
+// If membership changes between Google grant and DB persistence, compensate.
+async function recordGrantedPermission(accessToken: string, folderId: string, spaceId: string, userId: string, permissionId: string) {
+  const admin = getBrokerAdminClient();
+  if (!admin) throw new Error('Server broker unavailable');
+  const { error } = await admin.rpc('srv_record_drive_permission', {
+    p_space_id: spaceId, p_user_id: userId, p_drive_permission_id: permissionId,
+    p_status: 'active', p_last_error: '',
+  });
+  if (!error) return;
+  try { await revokeFolderPermission(accessToken, folderId, permissionId); }
+  catch {
+    const { error: pendingError } = await admin.rpc('srv_record_drive_permission', {
+      p_space_id: spaceId, p_user_id: userId, p_drive_permission_id: permissionId,
+      p_status: 'revoke_pending', p_last_error: 'Grant persistence failed; Drive permission must be revoked.',
+    });
+    if (pendingError) throw pendingError;
+  }
+  throw error;
+}
 
 export type InviteActionState = { error: string; inviteLink?: string; warning?: string };
 const f = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
@@ -90,14 +111,9 @@ export async function acceptInvitationAction(form: FormData) {
       const broker = await brokerOwnerAccessToken(space.owner_id);
       const admin = getBrokerAdminClient();
       if (broker && admin) {
+        await assertSharedRoomFolder(broker.accessToken, broker.rootFolderId, folder.space_folder_id, spaceId);
         const permId = await grantFolderViewerPermission(broker.accessToken, folder.space_folder_id, recipientEmail);
-        await admin.rpc('srv_record_drive_permission', {
-          p_space_id: spaceId,
-          p_user_id: acceptedUser.id,
-          p_drive_permission_id: permId,
-          p_status: 'active',
-          p_last_error: '',
-        });
+        await recordGrantedPermission(broker.accessToken, folder.space_folder_id, spaceId, acceptedUser.id, permId);
       }
     }
   } catch {
@@ -123,11 +139,12 @@ export async function removeMemberAction(form: FormData) {
   if (!isUUID(spaceId) || !isUUID(userId)) return;
 
   const client = await createClient();
-  const { data: permId } = await client.rpc('remove_space_member', {
+  const { data: permId, error: removeError } = await client.rpc('remove_space_member', {
     p_space_id: spaceId,
     p_user_id: userId,
   });
 
+  if (removeError) return;
   if (permId) {
     const admin = getBrokerAdminClient();
     if (!admin) return;
@@ -169,13 +186,17 @@ export async function retryDrivePermissionSyncAction(form: FormData) {
   if (!isUUID(spaceId) || !isUUID(userId)) return;
 
   const client = await createClient();
-  const [{ data: space }, { data: folder }, { data: perm }] = await Promise.all([
-    client.from('spaces').select('owner_id').eq('id', spaceId).maybeSingle(),
+  const { data: { user }, error: authError } = await client.auth.getUser();
+  if (authError || !user) return;
+  const [{ data: space }, { data: folder }, { data: perm }, { data: manager }] = await Promise.all([
+    client.from('spaces').select('owner_id, kind').eq('id', spaceId).maybeSingle(),
     client.from('space_drive_folders').select('space_folder_id').eq('space_id', spaceId).maybeSingle(),
     client.from('drive_folder_permissions').select('*').eq('space_id', spaceId).eq('user_id', userId).maybeSingle(),
+    client.from('space_members').select('role, status').eq('space_id', spaceId).eq('user_id', user.id).maybeSingle(),
   ]);
 
-  if (!space?.owner_id || !folder?.space_folder_id || !perm) return;
+  if (!space?.owner_id || space.kind !== 'shared' || !folder?.space_folder_id || !perm) return;
+  if (space.owner_id !== user.id && (manager?.role !== 'admin' || manager.status !== 'active')) return;
   const broker = await brokerOwnerAccessToken(space.owner_id);
   if (!broker) return;
 
@@ -193,14 +214,13 @@ export async function retryDrivePermissionSyncAction(form: FormData) {
         p_last_error: '',
       });
     } else if (perm.status === 'pending' || perm.status === 'failed') {
+      const { data: target } = await client.from('space_members').select('status')
+        .eq('space_id', spaceId).eq('user_id', userId).maybeSingle();
+      if (target?.status !== 'active') return;
+      await assertSharedRoomFolder(broker.accessToken, broker.rootFolderId, folder.space_folder_id, spaceId);
       const pid = await grantFolderViewerPermission(broker.accessToken, folder.space_folder_id, perm.email);
-      await admin.rpc('srv_record_drive_permission', {
-        p_space_id: spaceId,
-        p_user_id: userId,
-        p_drive_permission_id: pid,
-        p_status: 'active',
-        p_last_error: '',
-      });
+      // Do not overwrite revoke_pending if the membership changed during grant.
+      await recordGrantedPermission(broker.accessToken, folder.space_folder_id, spaceId, userId, pid).catch(() => {});
     }
   } catch {
     await admin.rpc('srv_record_drive_permission', {
@@ -235,23 +255,30 @@ export async function leaveSpaceAction(form: FormData) {
   if (!isUUID(spaceId)) return;
 
   const client = await createClient();
+  const { data: { user }, error: authError } = await client.auth.getUser();
+  if (authError || !user) redirect('/');
+  // Snapshot authorized folder before leave revokes the caller's RLS access.
+  const [{ data: space }, { data: folder }] = await Promise.all([
+    client.from('spaces').select('owner_id, kind').eq('id', spaceId).maybeSingle(),
+    client.from('space_drive_folders').select('space_folder_id').eq('space_id', spaceId).maybeSingle(),
+  ]);
+  if (!space || space.kind !== 'shared') redirect('/');
   const { data: permId, error } = await client.rpc('leave_space', { p_space_id: spaceId });
   if (error) redirect(`/spaces/${spaceId}/members`);
 
-  if (permId) {
+  if (permId && folder?.space_folder_id) {
     try {
-      const [{ data: space }, { data: folder }] = await Promise.all([
-        client.from('spaces').select('owner_id').eq('id', spaceId).maybeSingle(),
-        client.from('space_drive_folders').select('space_folder_id').eq('space_id', spaceId).maybeSingle(),
-      ]);
-      if (space?.owner_id && folder?.space_folder_id) {
-        const broker = await brokerOwnerAccessToken(space.owner_id);
-        if (broker) {
-          await revokeFolderPermission(broker.accessToken, folder.space_folder_id, String(permId));
-        }
+      const broker = await brokerOwnerAccessToken(space.owner_id);
+      const admin = getBrokerAdminClient();
+      if (broker && admin) {
+        await revokeFolderPermission(broker.accessToken, folder.space_folder_id, String(permId));
+        await admin.rpc('srv_record_drive_permission', {
+          p_space_id: spaceId, p_user_id: user.id, p_drive_permission_id: String(permId),
+          p_status: 'revoked', p_last_error: '',
+        });
       }
     } catch {
-      // Remains revoke_pending for owner retry
+      // Database retains revoke_pending for manager retry if Drive is offline.
     }
   }
 
