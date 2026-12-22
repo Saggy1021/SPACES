@@ -9,6 +9,8 @@ import {
   parseCsvMatrix,
   type ParsedStatementRow,
 } from '@/lib/csv-import';
+import { parsePdfStatementText } from '@/lib/pdf-import';
+import { parseReceiptText } from '@/lib/receipt-parser';
 import { createExpenseWithSplitsAction } from '@/app/split-actions';
 import { calculateSplits } from '@/lib/splits';
 import { money } from '@/lib/spaces';
@@ -34,9 +36,12 @@ export function BulkImportClient({
 }: Props) {
   const router = useRouter();
   const csvRef = useRef<HTMLInputElement>(null);
+  const imgRef = useRef<HTMLInputElement>(null);
+  const pdfRef = useRef<HTMLInputElement>(null);
 
   const [rows, setRows] = useState<ParsedStatementRow[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [scanStatus, setScanStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [privacyConfirmed, setPrivacyConfirmed] = useState(spaceKind === 'personal');
@@ -63,6 +68,89 @@ export function BulkImportClient({
       setFileName(file.name);
     } catch {
       setError('Could not read CSV file.');
+    }
+  };
+
+  const handleMultiScreenshots = async (files: FileList | null) => {
+    setError(null);
+    setSummary(null);
+    if (!files || files.length === 0) return;
+    const list = Array.from(files).slice(0, 10);
+    setScanStatus(`Preparing local OCR for ${list.length} screenshot(s)…`);
+    try {
+      const tesseractMod = await import('tesseract.js');
+      const extracted: ParsedStatementRow[] = [];
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i];
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 10 * 1024 * 1024) {
+          continue;
+        }
+        setScanStatus(`Scanning ${i + 1} / ${list.length}: ${f.name}`);
+        const res = await tesseractMod.recognize(f, 'eng', {
+          workerPath: '/tesseract/worker.min.js',
+          corePath: '/tesseract',
+          langPath: '/tesseract/lang',
+          cacheMethod: 'none',
+        });
+        const parsed = parseReceiptText(res.data?.text ?? '');
+        const warnings = [...parsed.warnings];
+        if (parsed.amountMinor === null) warnings.push('Missing amount');
+        if (!parsed.spentOn) warnings.push('Missing date');
+        extracted.push({
+          rowKey: `img-${Date.now()}-${i}`,
+          title: parsed.title ?? f.name.replace(/\.[^.]+$/, ''),
+          merchant: parsed.merchant ?? '',
+          description: parsed.notes,
+          amountMinor: parsed.amountMinor,
+          spentOn: parsed.spentOn,
+          direction: parsed.status === 'refunded' ? 'refund' : 'debit',
+          category: parsed.category,
+          txReference: parsed.txReference,
+          selected: parsed.status !== 'failed' && parsed.status !== 'pending' && parsed.amountMinor !== null && parsed.spentOn !== null,
+          warnings,
+        });
+      }
+      setRows(prev => [...prev, ...extracted]);
+      setFileName(`${list.length} screenshot(s)`);
+    } catch {
+      setError('Could not scan screenshots locally.');
+    } finally {
+      setScanStatus(null);
+    }
+  };
+
+  const handlePdfFile = async (file: File | null) => {
+    setError(null);
+    setSummary(null);
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setError('PDF exceeds 10 MB limit.');
+      return;
+    }
+    setScanStatus('Extracting PDF statement locally…');
+    try {
+      const pdfjs = await import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';
+      const buf = await file.arrayBuffer();
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+      const maxPages = Math.min(doc.numPages, 20);
+      const pagesText: string[] = [];
+      for (let p = 1; p <= maxPages; p++) {
+        const page = await doc.getPage(p);
+        const content = await page.getTextContent();
+        pagesText.push(content.items.map(item => ('str' in item ? item.str : '')).join(' '));
+      }
+      const parsed = parsePdfStatementText(pagesText);
+      if (parsed.length === 0) {
+        setError('No selectable transactions found in this PDF. Try exporting as CSV or uploading screenshots.');
+      } else {
+        setRows(prev => [...prev, ...parsed]);
+        setFileName(file.name);
+      }
+    } catch {
+      setError('Could not read PDF. Password-protected or unsupported PDFs should be exported as CSV.');
+    } finally {
+      setScanStatus(null);
     }
   };
 
@@ -157,16 +245,20 @@ export function BulkImportClient({
           type="button"
           className="stitch-card liquid-glass"
           style={{ textAlign: 'center', padding: 14, cursor: 'pointer' }}
-          onClick={() => router.push(`/spaces/${spaceId}/expenses/scan`)}
+          onClick={() => imgRef.current?.click()}
         >
           <Images size={20} style={{ color: 'var(--crystal-white)', marginBottom: 6 }} aria-hidden="true" />
           <p className="small" style={{ fontWeight: 600 }}>Screenshots</p>
         </button>
-        <div className="stitch-card liquid-glass" style={{ textAlign: 'center', padding: 14, opacity: 0.7 }}>
+        <button
+          type="button"
+          className="stitch-card liquid-glass"
+          style={{ textAlign: 'center', padding: 14, cursor: 'pointer' }}
+          onClick={() => pdfRef.current?.click()}
+        >
           <FileText size={20} style={{ color: 'var(--platinum)', marginBottom: 6 }} aria-hidden="true" />
           <p className="small" style={{ fontWeight: 600 }}>Bank PDF</p>
-          <p className="muted" style={{ fontSize: 10 }}>Use CSV export</p>
-        </div>
+        </button>
         <button
           type="button"
           className="stitch-card liquid-glass"
@@ -179,12 +271,33 @@ export function BulkImportClient({
       </div>
 
       <input
+        ref={imgRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        hidden
+        onChange={e => handleMultiScreenshots(e.target.files)}
+      />
+      <input
+        ref={pdfRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        hidden
+        onChange={e => handlePdfFile(e.target.files?.[0] ?? null)}
+      />
+      <input
         ref={csvRef}
         type="file"
         accept=".csv,text/csv"
         hidden
         onChange={e => handleCsvFile(e.target.files?.[0] ?? null)}
       />
+
+      {scanStatus && (
+        <div className="stitch-card liquid-glass small" style={{ color: 'var(--platinum)' }}>
+          {scanStatus}
+        </div>
+      )}
 
       <button type="button" className="btn btn-secondary btn-full" onClick={() => csvRef.current?.click()}>
         <Upload size={15} aria-hidden="true" /> {fileName ? `Loaded: ${fileName}` : 'Choose Bank Statement CSV'}
