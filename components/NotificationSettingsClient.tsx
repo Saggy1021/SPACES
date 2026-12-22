@@ -71,34 +71,22 @@ export function NotificationSettingsClient({
     }
   };
 
-  const runBrowserTest = async () => {
+  const runServerPushTest = async () => {
+    setBusy(true);
     setStatusMsg('');
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      setStatusMsg('This browser does not support notifications.');
-      return;
-    }
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') {
-      setStatusMsg(`Notification permission is "${perm}". Enable it in browser settings.`);
-      return;
-    }
-    if ('serviceWorker' in navigator) {
-      try {
-        const reg = await navigator.serviceWorker.register('/sw.js');
-        await reg.showNotification('Spaces', {
-          body: 'Test notification delivered with your phone’s normal sound and vibration.',
-          icon: '/icon-192.png',
-          badge: '/icon-192.png',
-          tag: 'spaces-test',
-        });
-        setStatusMsg('Test notification delivered via Service Worker.');
+    try {
+      const res = await fetch('/api/notifications/test', { method: 'POST' });
+      const data = (await res.json()) as { ok?: boolean; sent?: number; removed?: number; failed?: number; error?: string };
+      if (res.ok && data.ok) {
+        setStatusMsg(`Real Web Push sent to ${data.sent ?? 1} device(s)${data.removed ? ` (${data.removed} expired removed)` : ''}.`);
         return;
-      } catch {
-        // Fallback below
       }
+      setStatusMsg(data.error || 'Could not deliver server Web Push notification.');
+    } catch {
+      setStatusMsg('Network error sending test push notification.');
+    } finally {
+      setBusy(false);
     }
-    new Notification('Spaces', { body: 'Test notification delivered on this device.' });
-    setStatusMsg('Test notification delivered.');
   };
 
   return (
@@ -116,7 +104,7 @@ export function NotificationSettingsClient({
           <button type="button" className="btn btn-primary" disabled={busy} onClick={enablePhonePush}>
             {busy ? 'Enabling…' : 'Enable Phone Notifications'}
           </button>
-          <button type="button" className="btn btn-secondary" onClick={runBrowserTest}>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={runServerPushTest}>
             <BellRing size={15} aria-hidden="true" /> Test Notification
           </button>
         </div>
