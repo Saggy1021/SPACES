@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowLeft, Delete, Fingerprint, LockKeyhole } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { loadSessionAndSpaces } from '@/lib/data';
+import { createClient } from '@/lib/supabase/server';
 import { StitchPage } from '@/components/StitchShell';
 import { ProblemView } from '@/components/EntryView';
+import { PersonalUnlockClient } from '@/components/PersonalUnlockClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +13,12 @@ export default async function PersonalUnlockPage() {
   const session = await loadSessionAndSpaces();
   if (session.status === 'unconfigured' || session.status === 'unauthenticated') redirect('/');
   if (session.status === 'error') return <ProblemView message={session.message} />;
+
+  const supabase = await createClient();
+  const { data } = await supabase.rpc('get_own_lock_status');
+  const row = data?.[0];
+  const enabled = Boolean(row?.enabled);
+  const lockMethod = (row?.lock_method === 'password' ? 'password' : 'pin6') as 'pin6' | 'password';
 
   return (
     <StitchPage>
@@ -37,42 +45,17 @@ export default async function PersonalUnlockPage() {
           <span className="badge badge-champagne">Private Only</span>
         </header>
 
-        <main style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22, margin: 'auto 0', textAlign: 'center' }}>
-          <div className="empty-icon" style={{ width: 62, height: 62 }}>
-            <LockKeyhole size={26} aria-hidden="true" />
-          </div>
-
-          <div>
-            <h1 style={{ fontSize: 23 }}>Personal Space Lock</h1>
-            <p className="muted small" style={{ maxWidth: 300, marginTop: 6 }}>
-              Design preview only. Optional PIN/biometric reauthentication is disabled until approved with server-side verification.
-            </p>
-          </div>
-
-          <div className="pin-dots" aria-hidden="true">
-            <span className="pin-dot" />
-            <span className="pin-dot" />
-            <span className="pin-dot" />
-            <span className="pin-dot" />
-          </div>
-
-          <div className="pin-keypad" aria-label="Disabled PIN keypad preview">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(n => (
-              <button key={n} type="button" className="pin-key" disabled>{n}</button>
-            ))}
-            <button type="button" className="pin-key" disabled aria-label="Biometric unavailable">
-              <Fingerprint size={20} aria-hidden="true" />
-            </button>
-            <button type="button" className="pin-key" disabled>0</button>
-            <button type="button" className="pin-key" disabled aria-label="Backspace unavailable">
-              <Delete size={18} aria-hidden="true" />
-            </button>
-          </div>
+        <main style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: 'auto 0', width: '100%' }}>
+          <PersonalUnlockClient
+            personalId={session.personal.id}
+            enabled={enabled}
+            lockMethod={lockMethod}
+          />
         </main>
 
-        <footer>
-          <Link href={`/spaces/${session.personal.id}`} className="btn btn-primary btn-full">
-            Open via Account Session
+        <footer style={{ textAlign: 'center' }}>
+          <Link href="/settings/security" className="muted small">
+            Manage lock settings
           </Link>
         </footer>
       </div>
