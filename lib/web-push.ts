@@ -38,6 +38,28 @@ export function isWebPushConfigured(): boolean {
   return Boolean((process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) && process.env.VAPID_PRIVATE_KEY);
 }
 
+const ALLOWED_PUSH_HOST_SUFFIXES = [
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  '.push.apple.com',
+  '.notify.windows.com',
+  '.push.services.mozilla.com',
+];
+
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  try {
+    const parsed = new URL(endpoint);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_PUSH_HOST_SUFFIXES.some(suffix =>
+      suffix.startsWith('.') ? host.endsWith(suffix) : host === suffix
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Sends a single Web Push notification using VAPID credentials.
  * Never logs subscription credentials, private keys, or notification contents.
@@ -50,8 +72,8 @@ export async function sendWebPush(
   if (!vapid.ok) {
     return { ok: false, expired: false, unconfigured: true, error: vapid.error ?? 'VAPID not configured.' };
   }
-  if (!sub.endpoint.startsWith('https://')) {
-    return { ok: false, expired: true, error: 'Invalid push endpoint protocol.' };
+  if (!isAllowedPushEndpoint(sub.endpoint)) {
+    return { ok: false, expired: true, error: 'Blocked disallowed push endpoint.' };
   }
 
   try {

@@ -126,3 +126,55 @@ export async function updateRecurringWithSplitsAction(input: {
   revalidatePath(`/spaces/${input.spaceId}/expenses/recurring`);
   return { ok: true };
 }
+
+export async function createRecurringWithSplitsAction(input: {
+  spaceId: string;
+  title: string;
+  merchant: string;
+  expenseType: string;
+  category: string;
+  paymentMethod: string;
+  notes: string;
+  amountMinor: number;
+  paidBy: string;
+  splitMode: string;
+  splitInputs: unknown[];
+  frequency: string;
+  intervalDays: number | null;
+  startDate: string;
+  endDate: string | null;
+  reminderOffsetDays: number;
+  autoRecord: boolean;
+  isEmi: boolean;
+  emiTotalInstallments: number | null;
+}): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: 'Sign in required' };
+
+  const { data, error } = await supabase.rpc('create_recurring_expense_with_splits', {
+    p_space_id: input.spaceId,
+    p_title: input.title,
+    p_merchant: input.merchant,
+    p_expense_type: input.expenseType,
+    p_category: input.category,
+    p_payment_method: input.paymentMethod,
+    p_notes: input.notes,
+    p_amount_minor: input.amountMinor,
+    p_paid_by: input.paidBy,
+    p_split_mode: input.splitMode,
+    p_split_inputs: input.splitInputs,
+    p_frequency: input.frequency,
+    p_interval_days: input.intervalDays,
+    p_start_date: input.startDate,
+    p_end_date: input.endDate,
+    p_reminder_offset_days: input.reminderOffsetDays,
+    p_auto_record: input.autoRecord,
+    p_is_emi: input.isEmi,
+    p_emi_total_installments: input.emiTotalInstallments,
+  });
+
+  if (error || !data) return { ok: false, error: error?.message || 'Could not create recurring schedule.' };
+  revalidatePath(`/spaces/${input.spaceId}/expenses/recurring`);
+  return { ok: true, id: String(data) };
+}

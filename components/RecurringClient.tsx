@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pause, Play, Plus, RefreshCw, SkipForward, Square, CheckCircle2, Pencil } from 'lucide-react';
 import {
-  createRecurringAction,
+  createRecurringWithSplitsAction,
   recordRecurringAction,
   setRecurringStatusAction,
   skipRecurringAction,
@@ -135,17 +135,18 @@ export function RecurringClient({
       return;
     }
 
-    const res = await createRecurringAction({
+    const res = await createRecurringWithSplitsAction({
       spaceId,
       title: title.trim(),
       merchant: merchant.trim(),
       expenseType,
-      category: expenseType === 'EMI' ? 'Bills' : 'Bills',
+      category: 'Bills',
       paymentMethod: '',
       notes: '',
       amountMinor,
       paidBy,
-      participantIds: splitIds,
+      splitMode: splitMethod,
+      splitInputs: splitEval.allocations,
       frequency,
       intervalDays: frequency === 'custom' ? 30 : null,
       startDate,
@@ -159,23 +160,6 @@ export function RecurringClient({
     if (!res.ok) {
       setError(res.error);
       return;
-    }
-    if (splitMethod !== 'equal') {
-      await updateRecurringWithSplitsAction({
-        spaceId,
-        recurringId: res.id,
-        title: title.trim(),
-        merchant: merchant.trim(),
-        expenseType,
-        amountMinor,
-        paidBy,
-        participantIds: splitIds,
-        splitMode: splitMethod,
-        splitInputs: splitEval.allocations,
-        frequency,
-        reminderOffsetDays: Number(reminderDays) || 1,
-        autoRecord,
-      });
     }
     setTitle('');
     setMerchant('');
