@@ -7,6 +7,7 @@ import { StitchHeader, StitchPage } from '@/components/StitchShell';
 import { SpaceUnavailable } from '@/components/SpaceUnavailable';
 import { ProblemView } from '@/components/EntryView';
 import { ReportPrintButton } from '@/components/ReportPrintButton';
+import { ReportPdfButton } from '@/components/ReportPdfButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -183,11 +184,27 @@ export default async function ReportsPage({
         )}
 
         {/* Export actions */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
           <Link href={`/spaces/${space.id}/expenses/export`} className="btn btn-secondary">
-            <Download size={15} aria-hidden="true" /> Export CSV
+            <Download size={14} aria-hidden="true" /> CSV
           </Link>
           <ReportPrintButton />
+          <ReportPdfButton
+            spaceName={space.name}
+            currency={space.currency}
+            rangeLabel={RANGES.find(r => r.id === range)?.label ?? range}
+            totalFormatted={money(totalMinor, space.currency)}
+            expenseCount={rows.length}
+            categories={categoryRows.map(([name, amt]) => ({
+              name,
+              amountFormatted: money(amt, space.currency),
+              pct: totalMinor > 0 ? Math.round((amt / totalMinor) * 100) : 0,
+            }))}
+            months={monthRows.map(([month, amt]) => ({
+              month,
+              amountFormatted: money(amt, space.currency),
+            }))}
+          />
         </div>
       </main>
     </StitchPage>
