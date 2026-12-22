@@ -8,6 +8,7 @@ import { getAppOrigin } from '@/lib/supabase/config';
 import { isUUID } from '@/lib/spaces';
 import {
   brokerOwnerAccessToken,
+  getBrokerAdminClient,
   grantFolderViewerPermission,
   revokeFolderPermission,
 } from '@/lib/drive-broker';
@@ -80,14 +81,23 @@ export async function acceptInvitationAction(form: FormData) {
   };
 
   try {
-    const [{ data: space }, { data: folder }] = await Promise.all([
+    const [{ data: space }, { data: folder }, { data: { user: acceptedUser } }] = await Promise.all([
       client.from('spaces').select('owner_id').eq('id', spaceId).maybeSingle(),
       client.from('space_drive_folders').select('space_folder_id').eq('space_id', spaceId).maybeSingle(),
+      client.auth.getUser(),
     ]);
-    if (space?.owner_id && folder?.space_folder_id) {
+    if (space?.owner_id && folder?.space_folder_id && acceptedUser?.id) {
       const broker = await brokerOwnerAccessToken(space.owner_id);
-      if (broker) {
-        await grantFolderViewerPermission(broker.accessToken, folder.space_folder_id, recipientEmail);
+      const admin = getBrokerAdminClient();
+      if (broker && admin) {
+        const permId = await grantFolderViewerPermission(broker.accessToken, folder.space_folder_id, recipientEmail);
+        await admin.rpc('srv_record_drive_permission', {
+          p_space_id: spaceId,
+          p_user_id: acceptedUser.id,
+          p_drive_permission_id: permId,
+          p_status: 'active',
+          p_last_error: '',
+        });
       }
     }
   } catch {
