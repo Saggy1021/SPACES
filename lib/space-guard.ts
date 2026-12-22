@@ -41,16 +41,15 @@ export async function requireSpace(spaceId: string): Promise<GuardResult> {
       if (!rawToken) redirect('/personal/unlock');
       const cfg = getConfig();
       const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      if (cfg && serviceKey) {
-        const admin = createServiceClient(cfg.url, serviceKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
-        const { data: valid } = await admin.rpc('srv_verify_unlock_session', {
-          p_user_id: session.user.id,
-          p_token_hash: hashUnlockToken(rawToken),
-        });
-        if (!valid) redirect('/personal/unlock');
-      }
+      if (!cfg || !serviceKey) redirect('/personal/unlock'); // fail closed
+      const admin = createServiceClient(cfg.url, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: valid, error: verifyErr } = await admin.rpc('srv_verify_unlock_session', {
+        p_user_id: session.user.id,
+        p_token_hash: hashUnlockToken(rawToken),
+      });
+      if (verifyErr || !valid) redirect('/personal/unlock'); // fail closed
     }
   }
 

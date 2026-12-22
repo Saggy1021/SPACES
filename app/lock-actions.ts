@@ -22,6 +22,7 @@ export async function savePersonalLockAction(input: {
   enabled: boolean;
   lockMethod: 'pin6' | 'password';
   secret: string;
+  currentSecret?: string;
   timeoutMinutes: number;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await createClient();
@@ -31,12 +32,25 @@ export async function savePersonalLockAction(input: {
   const admin = getAdminClient();
   if (!admin) return { ok: false, error: 'Server credentials not configured.' };
 
-  if (input.enabled) {
-    if (input.lockMethod === 'pin6' && !/^\d{6}$/.test(input.secret)) {
-      return { ok: false, error: 'Enter exactly 6 digits for your PIN.' };
+  // Require current credential verification before disabling or changing an existing lock
+  const { data: existingRows } = await admin.rpc('srv_get_lock_secret', { p_user_id: user.id });
+  const existing = existingRows?.[0];
+  if (existing?.enabled && existing?.secret_hash) {
+    if (!input.currentSecret || !verifyLockSecret(input.currentSecret, String(existing.secret_hash))) {
+      return { ok: false, error: 'Enter your current PIN or password to change lock settings.' };
     }
-    if (input.lockMethod === 'password' && input.secret.length < 8) {
-      return { ok: false, error: 'Password must be at least 8 characters.' };
+  }
+
+  if (input.enabled) {
+    if (input.secret) {
+      if (input.lockMethod === 'pin6' && !/^\d{6}$/.test(input.secret)) {
+        return { ok: false, error: 'Enter exactly 6 digits for your PIN.' };
+      }
+      if (input.lockMethod === 'password' && input.secret.length < 8) {
+        return { ok: false, error: 'Password must be at least 8 characters.' };
+      }
+    } else if (!existing?.secret_hash) {
+      return { ok: false, error: 'Set a PIN or password to enable the lock.' };
     }
   }
 
@@ -50,6 +64,8 @@ export async function savePersonalLockAction(input: {
   });
 
   if (error) return { ok: false, error: 'Could not save lock settings.' };
+  // Revoke previously issued unlock sessions after credential or setting change
+  await admin.rpc('srv_clear_unlock_sessions', { p_user_id: user.id });
   revalidatePath('/settings/security');
   revalidatePath('/personal/unlock');
   return { ok: true };
@@ -81,13 +97,15 @@ export async function unlockPersonalSpaceAction(secret: string): Promise<{ ok: t
     return { ok: false, error: `Incorrect credential (${attempts}/5 attempts).` };
   }
 
-  const ttlSeconds = Math.max(60, (Number(row.timeout_minutes) || 5) * 60);
+  const timeoutMins = Number(row.timeout_minutes);
+  const ttlSeconds = timeoutMins === 0 ? 60 : Math.max(60, (Number.isFinite(timeoutMins) ? timeoutMins : 5) * 60);
   const { raw, hash } = generateUnlockToken();
-  await admin.rpc('srv_create_unlock_session', {
+  const { error: sessErr } = await admin.rpc('srv_create_unlock_session', {
     p_user_id: user.id,
     p_token_hash: hash,
     p_ttl_seconds: ttlSeconds,
   });
+  if (sessErr) return { ok: false, error: 'Could not create unlock session.' };
 
   const cookieStore = await cookies();
   cookieStore.set(UNLOCK_COOKIE, raw, {

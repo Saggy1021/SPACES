@@ -153,6 +153,14 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
+      const linkPath = !job.space_id
+        ? '/notifications'
+        : job.source_kind === 'expiry'
+          ? `/spaces/${job.space_id}/files/expiries`
+          : typeof job.idempotency_key === 'string' && job.idempotency_key.startsWith('budget-')
+            ? `/spaces/${job.space_id}/budgets`
+            : `/spaces/${job.space_id}/notes`;
+
       let deliveredAny = false;
       for (const sub of subs) {
         const res = await sendWebPush(
@@ -165,7 +173,7 @@ export async function POST(request: NextRequest) {
           {
             title: preview.title,
             body: preview.body,
-            url: job.space_id ? `/spaces/${job.space_id}/notes` : '/notifications',
+            url: linkPath,
             tag: `spaces-job-${job.id}`,
           }
         );
