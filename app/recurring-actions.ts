@@ -90,3 +90,39 @@ export async function skipRecurringAction(spaceId: string, recurringId: string) 
   revalidatePath(`/spaces/${spaceId}/expenses/recurring`);
   return { ok: true as const };
 }
+
+export async function updateRecurringWithSplitsAction(input: {
+  spaceId: string;
+  recurringId: string;
+  title: string;
+  merchant: string;
+  expenseType: string;
+  amountMinor: number;
+  paidBy: string;
+  participantIds: string[];
+  splitMode: string;
+  splitInputs: unknown[];
+  frequency: string;
+  reminderOffsetDays: number;
+  autoRecord: boolean;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('update_recurring_expense_with_splits', {
+    p_space_id: input.spaceId,
+    p_recurring_id: input.recurringId,
+    p_title: input.title,
+    p_merchant: input.merchant,
+    p_expense_type: input.expenseType,
+    p_amount_minor: input.amountMinor,
+    p_paid_by: input.paidBy,
+    p_participant_ids: input.participantIds,
+    p_split_mode: input.splitMode,
+    p_split_inputs: input.splitInputs,
+    p_frequency: input.frequency,
+    p_reminder_offset_days: input.reminderOffsetDays,
+    p_auto_record: input.autoRecord,
+  });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath(`/spaces/${input.spaceId}/expenses/recurring`);
+  return { ok: true };
+}

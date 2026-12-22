@@ -44,6 +44,7 @@ test('Slice 9G: transactional recurring generation (manual + cron shared core)',
       '012_split_integrity.sql',
       '013_atomic_update_and_recurring.sql',
       '014_recurring_integrity.sql',
+      '015_recurring_ui_and_skip_guard.sql',
     ]) {
       await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
     }
@@ -93,6 +94,24 @@ test('Slice 9G: transactional recurring generation (manual + cron shared core)',
       // Verify month-end anchor preserved
       const nextDue = (await db.query('select next_due_date::text as d from public.recurring_expenses where id=$1', [recId])).rows[0].d;
       assert.equal(nextDue, '2026-02-28');
+    });
+
+    await t.test('skipped occurrence is NEVER replayed into a recorded expense', async () => {
+      await login(alice);
+      await db.query('select public.skip_recurring_occurrence($1,$2)', [sharedHome, recId]);
+      const beforeCount = (await db.query('select count(*)::int as c from public.expenses where space_id=$1', [sharedHome])).rows[0].c;
+
+      // Attempting to record the skipped date (2026-02-28) via cron or manual returns null and creates zero expenses
+      await admin();
+      const cronRes = (await db.query("select public.cron_record_recurring_occurrence($1,'2026-02-28') as id", [recId])).rows[0].id;
+      assert.equal(cronRes, null);
+
+      await login(alice);
+      const manRes = (await db.query("select public.record_recurring_occurrence($1,$2,'2026-02-28') as id", [sharedHome, recId])).rows[0].id;
+      assert.equal(manRes, null);
+
+      const afterCount = (await db.query('select count(*)::int as c from public.expenses where space_id=$1', [sharedHome])).rows[0].c;
+      assert.equal(afterCount, beforeCount);
     });
   } finally {
     await db.close();

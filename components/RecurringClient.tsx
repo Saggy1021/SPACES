@@ -1,14 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Pause, Play, Plus, RefreshCw, SkipForward, Square, CheckCircle2 } from 'lucide-react';
+import { Pause, Play, Plus, RefreshCw, SkipForward, Square, CheckCircle2, Pencil } from 'lucide-react';
 import {
   createRecurringAction,
   recordRecurringAction,
   setRecurringStatusAction,
   skipRecurringAction,
+  updateRecurringWithSplitsAction,
 } from '@/app/recurring-actions';
 import { RECURRING_TYPES, projectedMonthlyMinor, type RecurrenceFrequency } from '@/lib/recurring';
+import { SplitEditor, evaluateSplitState } from '@/components/SplitEditor';
+import type { SplitMethod } from '@/lib/splits';
 
 export interface RecurringRow {
   id: string;
@@ -63,6 +66,13 @@ export function RecurringClient({
   const [isEmi, setIsEmi] = useState(false);
   const [emiTotal, setEmiTotal] = useState('12');
   const [reminderDays, setReminderDays] = useState('1');
+  const [paidBy, setPaidBy] = useState(currentUserId);
+  const [splitMethod, setSplitMethod] = useState<SplitMethod>('equal');
+  const [splitIds, setSplitIds] = useState<string[]>(() =>
+    members.length > 0 ? members.map(m => m.id) : [currentUserId]
+  );
+  const [splitValues, setSplitValues] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const activeItems = items.filter(i => i.status === 'active');
@@ -91,7 +101,40 @@ export function RecurringClient({
       setError('Enter a valid amount.');
       return;
     }
+    const amountMinor = Math.round(num * 100);
+    const splitEval = evaluateSplitState(amountMinor, splitMethod, splitIds, splitValues);
+    if (!splitEval.ok) {
+      setError(splitEval.error);
+      return;
+    }
+
     setSaving(true);
+    if (editingId) {
+      const upd = await updateRecurringWithSplitsAction({
+        spaceId,
+        recurringId: editingId,
+        title: title.trim(),
+        merchant: merchant.trim(),
+        expenseType,
+        amountMinor,
+        paidBy,
+        participantIds: splitIds,
+        splitMode: splitMethod,
+        splitInputs: splitEval.allocations,
+        frequency,
+        reminderOffsetDays: Number(reminderDays) || 1,
+        autoRecord,
+      });
+      setSaving(false);
+      if (!upd.ok) {
+        setError(upd.error);
+        return;
+      }
+      setEditingId(null);
+      setShowForm(false);
+      return;
+    }
+
     const res = await createRecurringAction({
       spaceId,
       title: title.trim(),
@@ -100,9 +143,9 @@ export function RecurringClient({
       category: expenseType === 'EMI' ? 'Bills' : 'Bills',
       paymentMethod: '',
       notes: '',
-      amountMinor: Math.round(num * 100),
-      paidBy: currentUserId,
-      participantIds: members.length > 0 ? members.map(m => m.id) : [currentUserId],
+      amountMinor,
+      paidBy,
+      participantIds: splitIds,
       frequency,
       intervalDays: frequency === 'custom' ? 30 : null,
       startDate,
@@ -116,6 +159,23 @@ export function RecurringClient({
     if (!res.ok) {
       setError(res.error);
       return;
+    }
+    if (splitMethod !== 'equal') {
+      await updateRecurringWithSplitsAction({
+        spaceId,
+        recurringId: res.id,
+        title: title.trim(),
+        merchant: merchant.trim(),
+        expenseType,
+        amountMinor,
+        paidBy,
+        participantIds: splitIds,
+        splitMode: splitMethod,
+        splitInputs: splitEval.allocations,
+        frequency,
+        reminderOffsetDays: Number(reminderDays) || 1,
+        autoRecord,
+      });
     }
     setTitle('');
     setMerchant('');
@@ -205,6 +265,27 @@ export function RecurringClient({
             <span>Merchant (optional)</span>
             <input value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="Payee or provider" />
           </label>
+
+          <label className="field">
+            <span>Paid By</span>
+            <select value={paidBy} onChange={e => setPaidBy(e.target.value)}>
+              {members.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </label>
+
+          {members.length > 1 && (
+            <SplitEditor
+              totalMinor={Math.round((Number.parseFloat(amount) || 0) * 100)}
+              currency={spaceCurrency}
+              members={members}
+              method={splitMethod}
+              selectedIds={splitIds}
+              values={splitValues}
+              onMethodChange={setSplitMethod}
+              onSelectedChange={setSplitIds}
+              onValuesChange={setSplitValues}
+            />
+          )}
 
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}>
             <input type="checkbox" checked={isEmi} onChange={e => setIsEmi(e.target.checked)} />
@@ -334,6 +415,23 @@ export function RecurringClient({
                       <Play size={13} aria-hidden="true" /> Resume
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={busyId === item.id}
+                    onClick={() => {
+                      setEditingId(item.id);
+                      setTitle(item.title);
+                      setMerchant(item.merchant);
+                      setExpenseType(item.expense_type);
+                      setAmount((item.amount_minor / 100).toFixed(2));
+                      setFrequency(item.frequency);
+                      setAutoRecord(item.auto_record);
+                      setShowForm(true);
+                    }}
+                  >
+                    <Pencil size={13} aria-hidden="true" /> Edit
+                  </button>
                   <button
                     type="button"
                     className="btn btn-secondary"
