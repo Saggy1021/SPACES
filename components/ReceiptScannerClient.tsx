@@ -545,6 +545,109 @@ export function ReceiptScannerClient({
         </div>
       )}
 
+      {/* Tap-to-Fill Receipt Summary */}
+      {parsed && (
+        <div className="stitch-card liquid-glass" style={{ display: 'grid', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <strong style={{ fontSize: 13.5 }}>Quick-Fill Summary</strong>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '4px 10px', fontSize: 11.5 }}
+              onClick={() => {
+                setTitle('');
+                setMerchant('');
+                setAmount('');
+                setNotes('');
+                setPaymentMethod('');
+                setTxReference('');
+                setCategory('General');
+              }}
+            >
+              Clear fields
+            </button>
+          </div>
+          <p className="muted small" style={{ margin: 0 }}>
+            Tap any detected detail below to quickly fill the form:
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {parsed.amountDisplay && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '5px 10px', fontSize: 12 }}
+                onClick={() => setAmount(parsed.amountDisplay || '')}
+              >
+                Amount: {parsed.currency || spaceCurrency} {parsed.amountDisplay}
+              </button>
+            )}
+            {parsed.merchant && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '5px 10px', fontSize: 12 }}
+                onClick={() => {
+                  setMerchant(parsed.merchant || '');
+                  if (!title) setTitle(parsed.merchant || '');
+                }}
+              >
+                Merchant: {parsed.merchant}
+              </button>
+            )}
+            {parsed.title && parsed.title !== parsed.merchant && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '5px 10px', fontSize: 12 }}
+                onClick={() => setTitle(parsed.title || '')}
+              >
+                Title: {parsed.title}
+              </button>
+            )}
+            {parsed.spentOn && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '5px 10px', fontSize: 12 }}
+                onClick={() => setSpentOn(parsed.spentOn || new Date().toISOString().slice(0, 10))}
+              >
+                Date: {parsed.spentOn}
+              </button>
+            )}
+            {parsed.category && parsed.category !== 'General' && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '5px 10px', fontSize: 12 }}
+                onClick={() => setCategory(parsed.category)}
+              >
+                Category: {parsed.category}
+              </button>
+            )}
+            {parsed.paymentMethod && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '5px 10px', fontSize: 12 }}
+                onClick={() => setPaymentMethod(parsed.paymentMethod || '')}
+              >
+                Method: {parsed.paymentMethod}
+              </button>
+            )}
+            {parsed.txReference && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '5px 10px', fontSize: 12 }}
+                onClick={() => setTxReference(parsed.txReference || '')}
+              >
+                Ref: {parsed.txReference}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Review & Save form */}
       <form onSubmit={handleSave} className="stitch-card liquid-glass" style={{ display: 'grid', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
