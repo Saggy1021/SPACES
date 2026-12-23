@@ -150,7 +150,11 @@ export async function ensureDriveFolder(accessToken: string, name: string, paren
       ...(parentId ? { parents: [parentId] } : {}),
     }),
   });
-  if (!createRes.ok) throw new Error('Could not create Drive folder');
+  if (!createRes.ok) {
+    const errText = await createRes.text().catch(() => '');
+    console.error('[drive] createFolder failed', createRes.status, errText.slice(0, 300));
+    throw new Error(`Could not create Drive folder (${createRes.status})`);
+  }
   const created = (await createRes.json()) as { id: string };
   return created.id;
 }
