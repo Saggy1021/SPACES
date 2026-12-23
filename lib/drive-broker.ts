@@ -68,6 +68,21 @@ export async function brokerOwnerAccessToken(ownerId: string): Promise<{
  * Verify the connected Google Drive account email matches the Spaces user's email.
  */
 export async function fetchDriveAccountEmail(accessToken: string): Promise<string | null> {
+  // Prefer Google OpenID Connect userinfo (works reliably with drive.file + openid email)
+  try {
+    const uiRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (uiRes.ok) {
+      const ui = (await uiRes.json()) as { email?: string; email_verified?: boolean };
+      if (ui.email && ui.email_verified !== false) {
+        return ui.email.trim().toLowerCase();
+      }
+    }
+  } catch {
+    // Fall back to Drive /about below
+  }
+
   const res = await fetch(`${DRIVE_API}/about?fields=user(emailAddress)`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });

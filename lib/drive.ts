@@ -2,7 +2,10 @@ import 'server-only';
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getAppOrigin } from './supabase/config';
 
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+// Keep Drive access strictly limited to app-created files (drive.file).
+// openid + email are required so Google reliably returns the verified account email
+// for identity matching without requesting broader Drive access.
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file openid email';
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
