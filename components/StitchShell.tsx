@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { SmartBackButton } from './SmartBackButton';
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -190,9 +191,7 @@ export function StitchHeader({
     <header className="stitch-header liquid-glass">
       <div className="stitch-header-row">
         {backHref ? (
-          <Link href={backHref} className="stitch-icon-btn" aria-label={backLabel}>
-            <ArrowLeft size={18} aria-hidden="true" />
-          </Link>
+          <SmartBackButton fallbackHref={backHref} label={backLabel} />
         ) : align === 'center' ? (
           <span className="stitch-header-spacer" aria-hidden="true" />
         ) : null}
