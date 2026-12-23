@@ -36,6 +36,7 @@ export async function GET(request: NextRequest) {
   const client = await createClient();
   const { data: { user }, error: authErr } = await client.auth.getUser();
   if (authErr || !user || !verifyDriveState(state, user.id, cfg.key)) {
+    console.error('[drive-callback] state_or_auth_invalid', { hasUser: Boolean(user), hasAuthErr: Boolean(authErr) });
     return NextResponse.redirect(`${origin}/onboarding/drive?drive=error`, {
       headers: { 'Cache-Control': 'private, no-store' },
     });
@@ -99,7 +100,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/?drive=connected`, {
       headers: { 'Cache-Control': 'private, no-store' },
     });
-  } catch {
+  } catch (err) {
+    console.error('[drive-callback] failed', err instanceof Error ? err.message : String(err));
     return NextResponse.redirect(`${origin}/onboarding/drive?drive=error`, {
       headers: { 'Cache-Control': 'private, no-store' },
     });
