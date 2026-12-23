@@ -184,6 +184,14 @@ export function ReceiptScannerClient({
     setPreviewUrl(null);
     setSha256(null);
     setParsed(null);
+    setTitle('');
+    setMerchant('');
+    setAmount('');
+    setCategory('General');
+    setNotes('');
+    setPaymentMethod('');
+    setTxReference('');
+    setSpentOn(new Date().toISOString().slice(0, 10));
     setScanning(false);
     setProgress(0);
     setError(null);
@@ -278,18 +286,18 @@ export function ReceiptScannerClient({
 
       setParsed(extracted);
 
-      // Do not silently overwrite already-entered manual values during rescan
-      if (!title && extracted.title) setTitle(extracted.title);
-      if (!merchant && extracted.merchant) setMerchant(extracted.merchant);
-      if (!amount && extracted.amountDisplay) setAmount(extracted.amountDisplay);
+      // Always populate fresh values from the new scan so re-scanning never keeps old data
+      setTitle(extracted.title || extracted.merchant || '');
+      setMerchant(extracted.merchant || '');
+      setAmount(extracted.amountDisplay || '');
       if (extracted.currency) setCurrency(extracted.currency);
       if (extracted.spentOn) setSpentOn(extracted.spentOn);
-      if (extracted.category && category === 'General') setCategory(extracted.category);
-      if (!notes && extracted.notes) setNotes(extracted.notes);
-      if (!paymentMethod && extracted.paymentMethod) setPaymentMethod(extracted.paymentMethod);
-      if (!txReference && extracted.txReference) setTxReference(extracted.txReference);
+      setCategory(extracted.category || 'General');
+      setNotes(extracted.notes || '');
+      setPaymentMethod(extracted.paymentMethod || '');
+      setTxReference(extracted.txReference || '');
 
-      setStatusMsg('Review the extracted details below before saving.');
+      setStatusMsg('Review the extracted summary below — tap any chip to quick-fill.');
 
       // Duplicate check strictly inside this authorised space
       const dupRes = await checkDuplicateExpensesAction({
