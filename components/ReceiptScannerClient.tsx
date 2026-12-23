@@ -197,30 +197,85 @@ export function ReceiptScannerClient({
     setScanning(true);
     setProgress(5);
     setError(null);
-    setStatusMsg('Loading local OCR engine (stays on your device)…');
+    setStatusMsg('Scanning receipt with AI…');
 
     try {
-      const processedBlob = await preprocessForOcr(selectedFile, rotation);
-      if (cancelRef.current) return;
-
-      // Lazy-load OCR engine only when user clicks Scan; runs in browser Web Worker.
-      const tesseractMod = await import('tesseract.js');
-      const result = await tesseractMod.recognize(processedBlob, 'eng', {
-        workerPath: '/tesseract/worker.min.js',
-        corePath: '/tesseract',
-        langPath: '/tesseract/lang',
-        cacheMethod: 'write',
-        logger: m => {
-          if (cancelRef.current) return;
-          if (typeof m.progress === 'number') {
-            setProgress(Math.max(10, Math.round(m.progress * 100)));
+      // 1. Try fast server-side Gemini Vision first (falls back cleanly to local OCR)
+      let extracted: ParsedReceipt | null = null;
+      try {
+        const fd = new FormData();
+        fd.append('image', selectedFile);
+        const aiRes = await fetch('/api/ocr/gemini', { method: 'POST', body: fd });
+        if (aiRes.ok) {
+          const aiJson = (await aiRes.json()) as {
+            ok: boolean;
+            data?: {
+              title: string;
+              merchant: string;
+              amountDisplay: string;
+              amountMinor: number | null;
+              currency: string;
+              spentOn: string;
+              category: string;
+              paymentMethod: string;
+              txReference: string;
+              notes: string;
+            };
+          };
+          if (aiJson.ok && aiJson.data) {
+            const d = aiJson.data;
+            extracted = {
+              title: d.title || d.merchant || '',
+              merchant: d.merchant || null,
+              amountMinor: d.amountMinor,
+              amountDisplay: d.amountDisplay,
+              currency: d.currency || spaceCurrency,
+              spentOn: d.spentOn || new Date().toISOString().slice(0, 10),
+              category: d.category || 'General',
+              paymentMethod: d.paymentMethod || null,
+              txReference: d.txReference || null,
+              notes: d.notes || '',
+              spentTime: null,
+              status: 'paid',
+              warnings: [],
+              ambiguousFields: [],
+              confidence: 'high',
+              rawText: '',
+            } as unknown as ParsedReceipt;
+            setProgress(90);
           }
-          if (m.status) setStatusMsg(m.status);
-        },
-      });
+        }
+      } catch {
+        // Fall through to local Tesseract.js OCR
+      }
+
       if (cancelRef.current) return;
 
-      const extracted = parseReceiptText(result.data?.text ?? '');
+      // 2. Automatic fallback to private on-device Tesseract.js OCR
+      if (!extracted) {
+        setStatusMsg('Loading local OCR engine (stays on your device)…');
+        const processedBlob = await preprocessForOcr(selectedFile, rotation);
+        if (cancelRef.current) return;
+
+        const tesseractMod = await import('tesseract.js');
+        const result = await tesseractMod.recognize(processedBlob, 'eng', {
+          workerPath: '/tesseract/worker.min.js',
+          corePath: '/tesseract',
+          langPath: '/tesseract/lang',
+          cacheMethod: 'write',
+          logger: m => {
+            if (cancelRef.current) return;
+            if (typeof m.progress === 'number') {
+              setProgress(Math.max(10, Math.round(m.progress * 100)));
+            }
+            if (m.status) setStatusMsg(m.status);
+          },
+        });
+        if (cancelRef.current) return;
+
+        extracted = parseReceiptText(result.data?.text ?? '');
+      }
+
       setParsed(extracted);
 
       // Do not silently overwrite already-entered manual values during rescan
