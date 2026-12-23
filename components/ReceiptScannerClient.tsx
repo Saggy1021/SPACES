@@ -55,6 +55,58 @@ async function computeSha256(blob: Blob): Promise<string> {
     .join('');
 }
 
+/** Resize & rotate image on an offscreen canvas so mobile OCR is fast and accurate. */
+async function preprocessForOcr(file: File, rotationDeg: number): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const maxDim = 1400;
+  const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
+  const rad = ((rotationDeg % 360) * Math.PI) / 180;
+  const swap = Math.abs(rotationDeg % 180) === 90;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = swap ? h : w;
+  canvas.height = swap ? w : h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    bitmap.close();
+    return file;
+  }
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(rad);
+  ctx.drawImage(bitmap, -w / 2, -h / 2, w, h);
+  bitmap.close();
+
+  // Convert to grayscale and boost contrast slightly for sharper text recognition
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = imgData.data;
+  let lumSum = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  }
+  const avgLum = lumSum / (d.length / 4);
+  const isDarkBg = avgLum < 110; // Dark-mode UPI screenshots (GPay/PhonePe/Paytm)
+
+  for (let i = 0; i < d.length; i += 4) {
+    let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    if (isDarkBg) gray = 255 - gray;
+    // Gentle contrast stretch
+    gray = Math.min(255, Math.max(0, (gray - 128) * 1.35 + 128));
+    d[i] = gray;
+    d[i + 1] = gray;
+    d[i + 2] = gray;
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  return await new Promise<Blob>((resolve) => {
+    canvas.toBlob(b => resolve(b ?? file), 'image/png');
+  });
+}
+
 export function ReceiptScannerClient({
   spaceId,
   spaceName,
@@ -148,13 +200,16 @@ export function ReceiptScannerClient({
     setStatusMsg('Loading local OCR engine (stays on your device)…');
 
     try {
+      const processedBlob = await preprocessForOcr(selectedFile, rotation);
+      if (cancelRef.current) return;
+
       // Lazy-load OCR engine only when user clicks Scan; runs in browser Web Worker.
       const tesseractMod = await import('tesseract.js');
-      const result = await tesseractMod.recognize(selectedFile, 'eng', {
+      const result = await tesseractMod.recognize(processedBlob, 'eng', {
         workerPath: '/tesseract/worker.min.js',
         corePath: '/tesseract',
         langPath: '/tesseract/lang',
-        cacheMethod: 'none',
+        cacheMethod: 'write',
         logger: m => {
           if (cancelRef.current) return;
           if (typeof m.progress === 'number') {

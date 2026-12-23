@@ -197,8 +197,8 @@ select:focus-visible {
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(92px);
-  will-change: transform;
+  filter: blur(28px);
+  transform: translateZ(0);
 }
 
 .ambient-orb.orb-silver {
@@ -232,14 +232,15 @@ select:focus-visible {
   50% { transform: translate(-20px, -14px); }
 }
 
-/* Ultra-subtle brushed titanium micro-grain */
+/* Ultra-subtle brushed titanium micro-grain (disabled on small touchscreens for 60fps) */
 .metal-grain {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.028;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.022;
+  background-image: radial-gradient(rgba(229, 233, 239, 0.25) 0.5px, transparent 0.5px);
+  background-size: 4px 4px;
 }
 
 .motion-canvas-bg {
@@ -317,6 +318,26 @@ select:focus-visible {
   backdrop-filter: blur(16px) saturate(115%);
   -webkit-backdrop-filter: blur(16px) saturate(115%);
   box-shadow: inset 0 1px 0 rgba(242, 244, 247, 0.2), 0 8px 18px rgba(0, 0, 0, 0.56);
+}
+
+/* Mobile GPU fast path — identical Liquid Mercury aesthetic at 60fps */
+@media (max-width: 768px) {
+  .ambient-orb {
+    filter: none;
+    animation: none !important;
+  }
+  .liquid-glass {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .liquid-glass-pill {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .liquid-glass-chip {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
 }
 
 .glass-card {
