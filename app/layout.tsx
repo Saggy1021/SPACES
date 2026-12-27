@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Instrument_Sans, Red_Hat_Mono, Wix_Madefor_Display } from 'next/font/google';
+import { Instrument_Sans, Pixelify_Sans, Red_Hat_Mono } from 'next/font/google';
 import './globals.css';
 
-const wixMadefor = Wix_Madefor_Display({
+const pixelifySans = Pixelify_Sans({
   subsets: ['latin'],
-  weight: ['600', '700'],
-  variable: '--font-wix',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-pixelify',
   display: 'swap',
 });
 
@@ -35,14 +35,14 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#050506',
+  themeColor: '#141617',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"
-      className={`${wixMadefor.variable} ${instrumentSans.variable} ${redHatMono.variable}`}
+      className={`${pixelifySans.variable} ${instrumentSans.variable} ${redHatMono.variable}`}
     >
       <body>{children}</body>
     </html>

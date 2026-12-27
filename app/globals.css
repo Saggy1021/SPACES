@@ -1,68 +1,102 @@
 /* ============================================================================
-   SPACES — LIQUID MERCURY DESIGN SYSTEM
-   Black Chrome · Liquid Titanium · Smoked Crystal Glass · Polished Platinum
+   SPACES: PIXEL TOWN — LIQUID RHODIUM DESIGN SYSTEM
+   Exact tokens from spaces_pixel_town_liquid_rhodium/liquid-rhodium.css
+   Black #0A0B0C · Graphite #202326 · Platinum #E3E7E8 · Steel #8E9A9F
    ============================================================================ */
 
 :root {
   color-scheme: dark;
 
-  /* 1. Black & Graphite (60%) */
-  --black-abs: #050506;
-  --obsidian: #101114;
-  --black-chrome: #24272C;
-  --graphite: #30343B;
+  /* Official Liquid Rhodium Design Tokens */
+  --primary: #E3E7E8;
+  --on-primary: #0A0B0C;
+  --primary-container: #BFC8CB;
+  --on-primary-container: #0A0B0C;
+  --secondary: #8E9A9F;
+  --on-secondary: #0A0B0C;
+  --secondary-container: #747F84;
+  --on-secondary-container: #0A0B0C;
+  --tertiary: #D6C4A5;
+  --on-tertiary: #30291F;
+  --tertiary-container: #AD9B7D;
+  --on-tertiary-container: #241E17;
+  --error: #E6B0AE;
+  --on-error: #441D20;
+  --error-container: #783B40;
+  --on-error-container: #F6D9D7;
+  --background: #141617;
+  --on-background: #F2F4F3;
+  --surface: #141617;
+  --surface-dim: #141617;
+  --surface-bright: #43484C;
+  --surface-container-lowest: #0A0B0C;
+  --surface-container-low: #191C1E;
+  --surface-container: #202326;
+  --surface-container-high: #2B3033;
+  --surface-container-highest: #353B3E;
+  --on-surface: #F2F4F3;
+  --surface-variant: #454C50;
+  --on-surface-variant: #BCC5C8;
+  --outline: #8E9A9F;
+  --outline-variant: #454C50;
+  --inverse-surface: #F2F4F3;
+  --inverse-on-surface: #282C2F;
+  --inverse-primary: #59666B;
+  --shadow: #000000;
+  --scrim: #000000;
+  --pixel-violet: #89949C;
+  --pixel-orange: #B3A99A;
+  --pixel-pink: #B6A9AD;
+  --pixel-brown: #514A42;
+  --pixel-glow: #D8D2C6;
 
-  /* 2. Metallic Silver (25%) */
-  --titanium: #454B55;
-  --mercury: #858D9B;
-  --platinum: #B9C0CA;
-  --silver-frosted: #D7DBE2;
+  /* Mapped legacy variable aliases so every existing component inherits Liquid Rhodium */
+  --black-abs: #0A0B0C;
+  --obsidian: #191C1E;
+  --black-chrome: #202326;
+  --graphite: #2B3033;
+  --titanium: #454C50;
+  --mercury: #8E9A9F;
+  --platinum: #BFC8CB;
+  --silver-frosted: #E3E7E8;
+  --crystal-white: #F2F4F3;
+  --mirror-chrome: #E3E7E8;
+  --champagne: #D6C4A5;
 
-  /* 3. Highlights & Pale Champagne (15% max; Champagne <= 2%) */
-  --crystal-white: #F2F4F7;
-  --mirror-chrome: #E5E9EF;
-  --champagne: #C7BDA9;
+  /* Semantic Status */
+  --success: #E3E7E8;
+  --warning: #D6C4A5;
 
-  /* Semantic Status (retained distinct for clarity alongside icons/labels) */
-  --success: #6EC89B;
-  --warning: #D8B46C;
-  --error: #E57A86;
-  --error-container: rgba(68, 22, 28, 0.68);
+  /* Solid Pixel Town Rhodium Surfaces (no excessive glow or blur) */
+  --mat-black-chrome: #202326;
+  --mat-platinum-metal: #E3E7E8;
+  --mat-smoked-crystal: #202326;
+  --mat-dock: #191C1E;
 
-  /* Precision Metallic & Smoked Crystal Materials */
-  --mat-black-chrome:
-    linear-gradient(158deg, #30343B 0%, #1B1D22 32%, #101114 64%, #24272C 100%);
-  --mat-platinum-metal:
-    linear-gradient(162deg, #F2F4F7 0%, #D7DBE2 24%, #B9C0CA 54%, #E5E9EF 82%, #B9C0CA 100%);
-  --mat-smoked-crystal:
-    linear-gradient(158deg, rgba(48, 52, 59, 0.44) 0%, rgba(16, 17, 20, 0.78) 46%, rgba(10, 11, 13, 0.88) 100%);
-  --mat-dock:
-    linear-gradient(180deg, rgba(48, 52, 59, 0.74) 0%, rgba(20, 22, 26, 0.86) 50%, rgba(8, 9, 11, 0.94) 100%);
+  /* Crisp Pixel Borders & 4px Offset Shadows */
+  --border-chrome: #454C50;
+  --border-chrome-strong: #8E9A9F;
+  --border-champagne: #D6C4A5;
+  --rim-specular: inset 0 2px 0 rgba(227, 231, 232, 0.12), inset 0 -2px 0 rgba(10, 11, 12, 0.72);
+  --shadow-precision: 4px 4px 0 #000000;
 
-  /* Borders & Specular Chrome Edges */
-  --border-chrome: rgba(215, 219, 226, 0.14);
-  --border-chrome-strong: rgba(229, 233, 239, 0.28);
-  --border-champagne: rgba(199, 189, 169, 0.36);
-  --rim-specular: inset 0 1px 0 rgba(242, 244, 247, 0.18), inset 0 -1px 0 rgba(5, 5, 6, 0.82);
-  --shadow-precision: 0 22px 44px -16px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(5, 5, 6, 0.88);
-
-  /* Typography — self-hosted Stitch fonts via next/font */
-  --font-display: var(--font-wix), 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Typography — Pixelify Sans headings, Instrument Sans body, Red Hat Mono numbers */
+  --font-display: var(--font-pixelify), 'Segoe UI', system-ui, sans-serif;
   --font-body: var(--font-instrument), 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-redhat), ui-monospace, 'Cascadia Mono', 'SFMono-Regular', monospace;
 
-  /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
-  --radius-pill: 9999px;
+  /* Crisp 8-bit Pixel Radii */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-pill: 4px;
 
   /* Motion */
-  --ease-state: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-state: steps(2, end);
   --ease-dock: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-state: 180ms;
-  --dur-dock: 300ms;
+  --dur-state: 120ms;
+  --dur-dock: 200ms;
 }
 
 *,
@@ -85,12 +119,8 @@ body {
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  background-color: var(--black-abs);
-  background-image:
-    radial-gradient(ellipse 68% 36% at 50% -6%, rgba(133, 141, 155, 0.14), transparent 60%),
-    radial-gradient(ellipse 46% 32% at 92% 96%, rgba(69, 75, 85, 0.12), transparent 60%),
-    linear-gradient(180deg, #0A0B0D 0%, #050506 54%, #090A0C 100%);
-  background-attachment: fixed;
+  background-color: var(--background);
+  color: var(--on-background);
 }
 
 h1, h2, h3, h4, p {
@@ -293,31 +323,32 @@ select:focus-visible {
   box-shadow: inset 0 1px 0 rgba(242, 244, 247, 0.3), 0 18px 40px rgba(0, 0, 0, 0.85);
 }
 
-/* ---------- Smoked Crystal Glass Surfaces ---------- */
+/* ---------- Crisp Pixel Town Rhodium Surfaces ---------- */
 .liquid-glass {
   position: relative;
-  background: var(--mat-smoked-crystal);
-  backdrop-filter: blur(22px) saturate(118%);
-  -webkit-backdrop-filter: blur(22px) saturate(118%);
-  border: 1px solid var(--border-chrome);
-  box-shadow: var(--rim-specular), var(--shadow-precision);
+  background: var(--surface-container);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 2px solid var(--outline-variant);
+  box-shadow: var(--rim-specular), 4px 4px 0 #000000;
 }
 
 .liquid-glass-pill {
-  background: var(--mat-dock);
-  backdrop-filter: blur(24px) saturate(120%);
-  -webkit-backdrop-filter: blur(24px) saturate(120%);
-  border: 1px solid rgba(215, 219, 226, 0.2);
+  background: var(--surface-container-low);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 2px solid var(--outline-variant);
   box-shadow:
-    inset 0 1px 0 rgba(242, 244, 247, 0.22),
-    inset 0 -1px 0 rgba(5, 5, 6, 0.85),
-    0 18px 40px rgba(0, 0, 0, 0.9);
+    inset 0 2px 0 rgba(227, 231, 232, 0.14),
+    4px 4px 0 #000000;
 }
 
 .liquid-glass-chip {
-  backdrop-filter: blur(16px) saturate(115%);
-  -webkit-backdrop-filter: blur(16px) saturate(115%);
-  box-shadow: inset 0 1px 0 rgba(242, 244, 247, 0.2), 0 8px 18px rgba(0, 0, 0, 0.56);
+  background: var(--surface-container-high);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 2px solid var(--outline-variant);
+  box-shadow: 2px 2px 0 #000000;
 }
 
 /* Mobile GPU fast path — identical Liquid Mercury aesthetic at 60fps */
